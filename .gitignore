@@ -1,0 +1,12 @@
+.env*
+.clasp*.json
+**/Caixa.json
+**/credentials*.json
+**/token*.json
+*.pem
+*.key
+*.sqlite*
+*.db
+node_modules/
+backups/
+dados/
