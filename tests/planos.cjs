@@ -42,5 +42,16 @@ for(let p of [0,1,2,3]){
 }
 assert.deepEqual(db.hidden,[1]);assert(!db.widgets.includes(2))
 db.terminals.push({name:'Outro'});switchPlan(0);assert.equal(db.plan,3)
+db=seed();go(1);openShift();submit({opening:'50'});
+let original=available(),stockBefore=db.products[5].stock;
+assert(posSplit({p0:'26'},2500).error);assert(posSplit({p0:'24'},2500).error);
+add(5,1);checkout();submit({p0:'7',p1:'5',p2:'10',p3:'5',client:'Ana',due:today()});
+assert.deepEqual(db.sales[0].parts,[700,500,800,500]);assert.equal(db.sales[0].change,200);
+assert.equal(db.products[5].stock,stockBefore-1);assert.equal(available(),original+2000);
+assert.equal(saleDue(db.sales[0]),500);assert.equal(shiftTotals().expected,5800);
+settle(0,true);assert.equal(available(),original+2500);
+closeShift();submit({counted:'57'});assert.equal(db.shift,null);assert.equal(db.shifts[0].difference,-100);
+refund(0);assert(!db.sales[0].cancel);assert.equal(db.products[5].stock,stockBefore-1);
+console.log('OK • pagamentos mistos, troco, fechamento e proteção após turno fechado');
 console.log('OK • layouts, navegação, venda, estorno, estoque, fiado, recebimento, despesa, limite e perfis')
 `,sandbox)
