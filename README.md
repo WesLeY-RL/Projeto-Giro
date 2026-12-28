@@ -4,6 +4,11 @@ Este pacote deriva do ponto de venda v1.9. Use dados fictícios. A demonstraçã
 
 ## 1. Demonstração pública
 
+[Abrir painel](https://wesley-rl.github.io/Projeto-Giro/) · [Caixa clássico](https://wesley-rl.github.io/Projeto-Giro/caixa.html)
+
+No perfil Proprietário, use o seletor no topo para experimentar Essencial, Starter, Gestão e Business. A mudança é simulada. O caixa clássico fica em Vendas e abre em outra aba com dados independentes. A Giro IA funciona por regras locais e os perfis não autenticam usuários. Para testar os planos, execute `node tests/planos.cjs`.
+
+
 Este é o repositório único do piloto. A pasta [docs](docs/) contém a página estática. [privado](privado/) contém o código do Apps Script. [tests](tests/) contém os testes locais. A pasta privado só separa o código da publicação. Quem tem acesso ao repositório também pode ler esses arquivos. Mantenha dados, senhas e tokens fora do Git.
 
 1. Abra docs/index.html no navegador para testar localmente.
