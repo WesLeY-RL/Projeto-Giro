@@ -1,7 +1,7 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
 const els={},form={},el=id=>els[id]??=( {style:{setProperty(){}},showModal(){this.open=true},close(){this.open=false},querySelector(){return form}} )
 const sandbox={assert,structuredClone,document:{getElementById:el,body:el('body')},matchMedia:()=>({matches:false}),sessionStorage:{setItem(){},getItem(){}},scrollTo(){},location:{protocol:'file:'},confirm:()=>true,setTimeout(){},clearTimeout(){},console,FormData:class{constructor(){return Object.entries(form.values)}}}
-vm.runInNewContext(fs.readFileSync(__dirname+'/../docs/app.js','utf8')+`
+vm.runInNewContext(['catalogo','app','xlsx','importar','caixa'].map(f=>fs.readFileSync(__dirname+'/../docs/'+f+'.js','utf8')).join('\n')+`
 function submit(v){modal.querySelector().values=v;modal.querySelector().onsubmit({preventDefault(){}})}
 for(let seg=0;seg<5;seg++){
  db=seed(seg)
@@ -17,12 +17,12 @@ for(let seg=0;seg<5;seg++){
  }
 }
 db=seed();go(20);go(0);assert(root.innerHTML.includes('Visão geral'))
-go(1);let v=available(),n=db.products[0].stock,g=stats().gross
-add(0,2);checkout();submit({method:'0',client:'',due:today()})
+go(1);openShift();submit({opening:"50"});let v=available(),n=db.products[0].stock,g=stats().gross
+add(0,1);add(0,1);checkout();submit({p0:'10',client:'',due:today()})
 assert.equal(db.products[0].stock,n-2);assert.equal(available(),v+1000);assert.equal(stats().gross,g+1000)
 refund(0);assert.equal(available(),v);assert.equal(db.products[0].stock,n)
-add(0,1);checkout();submit({method:'3',client:'',due:today()});assert(modal.open)
-submit({method:'3',client:'Ana',due:today()});assert.equal(available(),v)
+add(0,1);checkout();submit({p3:'5',client:'',due:today()});assert(modal.open)
+submit({p3:'5',client:'Ana',due:today()});assert.equal(available(),v)
 settle(0,true);assert.equal(available(),v+500)
 account(0);submit({name:'Teste',v:'10.50',done:'on',day:today()});assert.equal(available(),v-550)
 db.plan=1;terminal();submit({name:'teste',rate:'2'});terminal();submit({name:'teste2',rate:'2'});assert.equal(db.terminals.length,1)

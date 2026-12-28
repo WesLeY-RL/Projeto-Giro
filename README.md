@@ -1,12 +1,16 @@
-# GiroZelo • Piloto do caixa com GitHub Pages e Google Drive
+# GiroZelo • Desenvolvimento SaaS
 
 Este pacote deriva do ponto de venda v1.9. Use dados fictícios. A demonstração e o caixa privado são independentes. Nenhuma venda digitada na página pública é enviada ao Drive. O piloto não cobra cartões, não emite documentos fiscais e não migra os dados da API local.
 
-## 1. Demonstração pública
+## Desenvolvimento e homologação
+
+Esta versão em branch separada não foi publicada. Consulte [ROADMAP.md](ROADMAP.md), [ARCHITECTURE.md](ARCHITECTURE.md) e o [backend](backend/README.md). Execute `node scripts/check.cjs` para testes locais; o teste SQL de integração exige Supabase. O catálogo de preços é gerado com `node scripts/build-catalog.cjs`. O lançamento gratuito é o modo inicial de referência, sem cobrança nem contratação. O Drive institucional requer revisão de permissões e OAuth; mantenha os segredos fora do Git. O .env.example documenta as variáveis sem valores reais.
+
+## 1. Demonstração pública anterior e piloto Apps Script
 
 [Abrir painel](https://wesley-rl.github.io/Projeto-Giro/) · [Caixa clássico](https://wesley-rl.github.io/Projeto-Giro/caixa.html)
 
-No perfil Proprietário, use o seletor no topo para experimentar Essencial, Starter, Gestão e Business. A mudança é simulada. O caixa clássico fica em Vendas e abre em outra aba com dados independentes. A Giro IA funciona por regras locais e os perfis não autenticam usuários. Para testar os planos, execute `node tests/planos.cjs`.
+No perfil Proprietário, use o seletor no topo para experimentar Essencial, Starter, Gestão e Business. A mudança é simulada. Na demonstração desta branch, o novo caixa integrado abre e encerra turno em Vendas; o caixa clássico antigo continua acessível diretamente na URL de referência da versão publicada, com dados independentes. A Giro IA funciona por regras locais e os perfis não autenticam usuários. Para testar os planos, execute `node tests/planos.cjs`.
 
 
 Este é o repositório único do piloto. A pasta [docs](docs/) contém a página estática. [privado](privado/) contém o código do Apps Script. [tests](tests/) contém os testes locais. A pasta privado só separa o código da publicação. Quem tem acesso ao repositório também pode ler esses arquivos. Mantenha dados, senhas e tokens fora do Git.
