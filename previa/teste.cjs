@@ -5,8 +5,8 @@ vm.runInNewContext(fs.readFileSync(__dirname+'/app.js','utf8')+`
 function submit(v){modal.querySelector().values=v;modal.querySelector().onsubmit({preventDefault(){}})}
 for(let seg=0;seg<5;seg++){
  db=seed(seg)
- for(let l of ['A','B','C']){
-  db.layout=l
+ for(let l of [0,1,2,3]){
+  db.plan=l
   for(let r=0;r<6;r++){
    db.role=r
    for(let i=0;i<=14;i++)if(allowed(i)){
@@ -27,5 +27,20 @@ settle(0,true);assert.equal(available(),v+500)
 account(0);submit({name:'Teste',v:'10.50',done:'on',day:today()});assert.equal(available(),v-550)
 db.plan=1;terminal();submit({name:'teste',rate:'2'});terminal();submit({name:'teste2',rate:'2'});assert.equal(db.terminals.length,1)
 db.role=1;assert(!allowed(2));db.role=5;assert(!allowed(0));db.role=0;go(0)
+switchPlan(3);toggleMetric(1);toggleWidget(2);db.sizes[0]=1;editing=true
+let history=JSON.stringify([db.accounts,db.products,db.sales,db.terminals])
+for(let p of [0,1,2,3]){
+ switchPlan(p)
+ assert.equal(db.plan,p);assert(!editing)
+ assert(!root.innerHTML.includes('aria-label="Design"'))
+ assert.equal(root.innerHTML.split('class="card metric"').length-1,[2,3,4,3][p])
+ assert.equal(root.innerHTML.includes('Personalizar painel'),p===3)
+ assert.equal(root.innerHTML.includes('Últimas vendas'),p!==3)
+ assert.equal(widthFor(0),[1,2,2,1][p])
+ assert.equal(allowed(3),p>0);assert.equal(allowed(4),p>=2)
+ assert.equal(history,JSON.stringify([db.accounts,db.products,db.sales,db.terminals]))
+}
+assert.deepEqual(db.hidden,[1]);assert(!db.widgets.includes(2))
+db.terminals.push({name:'Outro'});switchPlan(0);assert.equal(db.plan,3)
 console.log('OK • layouts, navegação, venda, estorno, estoque, fiado, recebimento, despesa, limite e perfis')
 `,sandbox)

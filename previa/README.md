@@ -4,7 +4,7 @@ Esta branch mantém a demonstração de caixa atual em docs e apresenta uma prop
 
 ## Roteiro de avaliação
 
-1. Alterne A, B e C no topo. A reduz a quantidade de indicadores e usa menu claro. B prioriza a tabela de vendas e condensa o painel. C começa com tendências e pagamentos. Clique na lua para alternar claro, escuro e automático.
+1. No perfil Proprietário, escolha uma assinatura no topo para simular a experiência de cada nível. O layout é automático e não altera a cobrança. No Essencial aparecem vendas, saldo, últimas vendas e meta. O Starter acrescenta lucro, evolução e produtos. O Gestão traz a receber, uma tabela compacta e logística. O Business mantém o painel editável. Os ajustes do Business ficam guardados durante a sessão ao visitar outros planos. A troca é bloqueada se houver mais terminais do que a cota do plano escolhido. O segmento, as preferências de módulos e o cargo continuam filtrando a navegação. Clique na lua para alternar claro, escuro e automático.
 2. Em Business, use o controle de ajustes ao lado do período. Oculte e recoloque indicadores. Arraste os blocos ou use a seta e altere a largura. Em celular a grade usa uma coluna. Marque estrelas no menu para fixar favoritos.
 3. Faça uma venda de dois cafés por Pix. Verifique o aumento de R$ 10 no saldo e a redução de duas unidades no estoque. Estorne pelo histórico e confira a reversão. No fiado, informe o cliente e liquide em Financeiro.
 4. Em Maquininhas, cadastre um terminal de exemplo e digite a taxa e o depósito de uma venda de cartão. Compare o repasse com o valor bruto. A conciliação não gera um novo movimento financeiro.
