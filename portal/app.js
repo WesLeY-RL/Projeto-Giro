@@ -40,7 +40,7 @@ async function render(){
  if(!company)ui+=card('Configurar empresa',form('company',input('name','Nome da empresa')+input('segment','Segmento')+select('plan','Plano de teste',['essencial','starter','gestao','business'].map(x=>[x,x])),'Criar empresa'))
  else{
  const query=(table,cols)=>api.from('gz_'+table).select(cols).eq('company_id',company)
- const [products,sales,roles,requests,events]=await Promise.all([take(query('products','id,name,price_cents,stock,kind').eq('active',true).order('name')),take(query('sales','total_cents,created_at').order('created_at',{ascending:false}).limit(10)),take(query('memberships','role').eq('user_id',user.id).single()),take(query('requests','kind,status,response,created_at').eq('user_id',user.id).order('created_at',{ascending:false}).limit(10)),take(query('consent_events','purpose,granted,created_at').eq('user_id',user.id).order('created_at',{ascending:false}))])
+ const [products,sales,roles,requests,events]=await Promise.all([take(query('products','id,name,price_cents,stock,kind').eq('active',true).order('name')),take(query('sales','total_cents,created_at,sold_on,sale_count').order('created_at',{ascending:false}).limit(10)),take(query('memberships','role').eq('user_id',user.id).single()),take(query('requests','kind,status,response,created_at').eq('user_id',user.id).order('created_at',{ascending:false}).limit(10)),take(query('consent_events','purpose,granted,created_at').eq('user_id',user.id).order('created_at',{ascending:false}))])
  const can=roles.role
  ui+=card('Empresa',form('switch',select('company','Unidade disponível',companies.map(x=>[x.id,x.name])).replace('value="'+company+'"','selected value="'+company+'"'),'Carregar')+'<p>Perfil · '+esc(can)+'</p>')
  if(can==='owner'){
@@ -49,9 +49,13 @@ async function render(){
  ui+=card('Minha carteira','<p>Créditos e vales vigentes · '+cash(valid.reduce((a,b)=>a+b.amount,0))+'</p><small>Sem saque ou cobrança. Valores de teste.</small>'+form('redeem',input('code','Código promocional'),'Resgatar')+benefits.map(b=>'<p>'+esc(b.name)+' · '+(b.kind==='percent'?b.amount/100+'%':cash(b.amount))+' · '+(Date.parse(b.expires)>Date.now()?'até ':'expirado em ')+new Date(b.expires).toLocaleString('pt-BR')+'</p>').join(''))
  }
  if(['owner','manager','stock'].includes(can))ui+=card('Novo item',form('product',input('code','Código')+input('name','Nome')+select('kind','Tipo',[['product','Produto'],['service','Serviço']])+amount('price','Preço em R$',.01)+amount('cost','Custo em R$')+input('stock','Saldo inicial · use zero para serviço','number','required min="0" step="1"'),'Cadastrar'))
- if(['owner','manager','sales'].includes(can)&&products.length)ui+=card('Venda rápida',form('sale',input('request','','hidden','value="'+crypto.randomUUID()+'"')+select('item','Item',products.map(x=>[x.id,x.name+' • '+cash(x.price_cents)+(x.kind==='service'?'':' • saldo '+x.stock)]))+input('quantity','Quantidade','number','required min="1" max="9999" value="1"')+select('method','Pagamento',[['pix','Pix'],['card','Cartão'],['cash','Dinheiro']]),'Registrar venda'))
+ if(['owner','manager','sales'].includes(can)){
+ const day=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo'}).format(new Date())
+ ui+=card('Registrar venda',form('quick',input('request','','hidden','value="'+crypto.randomUUID()+'"')+amount('value','Valor em R$',.01)+input('day','Data da venda','date','required value="'+day+'" max="'+day+'" min="1900-01-01"')+select('method','Pagamento',[['pix','Pix'],['cash','Dinheiro'],['card','Cartão a receber']])+'<details><summary>Quantidade e custo</summary>'+input('count','Vendas incluídas','number','min="1" max="1000000" value="1" required')+input('cost','Custo total em R$','number','min="0" max="10000000" step=".01"')+'</details><p><small>Sem baixa de estoque. Inclua apenas valores ainda não lançados.</small></p>','Salvar venda'))
+ }
+ if(['owner','manager','sales'].includes(can)&&products.length)ui+=card('Venda por produto',form('sale',input('request','','hidden','value="'+crypto.randomUUID()+'"')+select('item','Item',products.map(x=>[x.id,x.name+' • '+cash(x.price_cents)+(x.kind==='service'?'':' • saldo '+x.stock)]))+input('quantity','Quantidade','number','required min="1" max="9999" value="1"')+select('method','Pagamento',[['pix','Pix'],['card','Cartão'],['cash','Dinheiro']]),'Registrar venda'))
  ui+=card('Catálogo',products.map(x=>'<p>'+esc(x.name)+' · '+cash(x.price_cents)+' · '+(x.kind==='service'?'serviço':x.stock+' un.')+'</p>').join('')||'Nenhum item disponível.')
- if(['owner','manager','sales','finance'].includes(can))ui+=card('Últimas vendas',sales.map(s=>'<p>'+new Date(s.created_at).toLocaleString('pt-BR')+' · '+cash(s.total_cents)+'</p>').join('')||'Nenhuma venda registrada.')
+ if(['owner','manager','sales','finance'].includes(can))ui+=card('Últimas vendas',sales.map(s=>'<p>'+(s.sold_on?esc(s.sold_on.split('-').reverse().join('/'))+' · '+s.sale_count+' venda(s)':new Date(s.created_at).toLocaleString('pt-BR'))+' · '+cash(s.total_cents)+'</p>').join('')||'Nenhuma venda registrada.')
  ui+=card('Privacidade e suporte',['analytics','marketing'].map(k=>button(k,(events.find(x=>x.purpose===k)?.granted?'Revogar':'Permitir')+(k==='analytics'?' análise de uso':' marketing'))).join('')+'<hr>'+form('request',select('kind','Solicitação',kinds)+input('message','Descrição sem senhas ou dados bancários','text','required maxlength="1000"'),'Registrar pedido')+requests.map(x=>'<p>'+esc(kinds.find(k=>k[0]===x.kind)?.[1])+' · '+esc(x.status)+' · '+esc(x.response)+'</p>').join(''))
  }
  if(levels.currentLevel==='aal2'&&await rpc('can_manage',{}))ui+=queueForm()+await promoPanel()
@@ -83,6 +87,11 @@ async function perform(op,d,el){
  case 'switch':company=d.company;break
  case 'company':company=await rpc('create_company',{p_name:d.name,p_segment:d.segment,p_plan:d.plan});break
  case 'product':await rpc('create_product',{p_company:company,p_name:d.name,p_code:d.code,p_price:Math.round(d.price*100),p_cost:Math.round(d.cost*100),p_kind:d.kind,p_stock:Number(d.stock)});break
+ case 'quick':{
+ const cents=Math.round(Number(d.value)*100)
+ if(!confirm('Somar '+cash(cents)+' ao dia '+d.day.split('-').reverse().join('/')+' sem movimentar estoque?'))return
+ await rpc('quick_sale',{p_company:company,p_request:d.request,p_day:d.day,p_amount:cents,p_method:d.method,p_count:Number(d.count),p_cost:d.cost===''?null:Math.round(Number(d.cost)*100)})
+ status.textContent='Venda avulsa registrada.';break}
  case 'sale':{
  const item=await take(api.from('gz_products').select('price_cents').eq('company_id',company).eq('id',d.item).single())
  const total=item.price_cents*Number(d.quantity)

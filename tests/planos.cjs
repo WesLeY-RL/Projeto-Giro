@@ -52,6 +52,13 @@ assert.equal(saleDue(db.sales[0]),500);assert.equal(shiftTotals().expected,5800)
 settle(0,true);assert.equal(available(),original+2500);
 closeShift();submit({counted:'57'});assert.equal(db.shift,null);assert.equal(db.shifts[0].difference,-100);
 refund(0);assert(!db.sales[0].cancel);assert.equal(db.products[5].stock,stockBefore-1);
+let closed=JSON.stringify(db.shifts),prior=JSON.stringify(db.sales),qt=stats().count,rev=stats().gross;
+quickSale();submit({day:today(-1),value:'45,90',method:'0',count:'3',cost:'10'});
+assert.equal(stats().count,qt+3);assert.equal(stats().gross,rev+4590);
+assert.equal(JSON.stringify(db.sales.slice(1)),prior);assert.equal(JSON.stringify(db.shifts),closed);
+assert.equal(db.products[5].stock,stockBefore-1);assert(!db.shift);
+assert(recordQuick({day:today(1),value:'10',method:'0'},'future'));
+assert(recordQuick({day:today(),value:'10',method:'0'},db.sales[0].id));
 console.log('OK • pagamentos mistos, troco, fechamento e proteção após turno fechado');
 console.log('OK • layouts, navegação, venda, estorno, estoque, fiado, recebimento, despesa, limite e perfis')
 `,sandbox)

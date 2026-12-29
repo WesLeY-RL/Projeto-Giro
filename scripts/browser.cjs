@@ -16,7 +16,11 @@ for(const width of [390,1366]){
  const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)
  assert(overflow<=1,'Excesso horizontal '+width+'px módulo '+i+' por '+overflow+'px')
  }
- await page.evaluate(()=>go(3))
+ await page.evaluate(()=>{db.plan=0;go(0)})
+ await click('Registrar venda');await fill('value','37,50');await click('Salvar venda')
+ assert.equal(await page.evaluate(()=>db.sales[0].value),3750)
+ assert.equal(await page.evaluate(()=>!!db.shift),false)
+ await page.evaluate(()=>{db.plan=3;go(3)})
  await click('Registrar compra');await fill('qty','2');await fill('unit','3,50');await click('Confirmar compra')
  assert.equal(await page.evaluate(()=>db.stockLog[0].amount),700)
  await click('Conferir inventário');await fill('qty','77');await fill('note','Contagem');await click('Salvar contagem')

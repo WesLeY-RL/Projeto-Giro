@@ -139,5 +139,17 @@ begin
         raise exception 'Contrato existente alterado sem consentimento';
     end if;
 end $$;
+do $$
+declare c uuid:=current_setting('gz.test.company_a')::uuid; req uuid:=gen_random_uuid(); sid uuid; d date:=(now() at time zone 'America/Sao_Paulo')::date-1;
+begin
+ sid:=public.gz_quick_sale(c,req,d,4000,'pix',2);
+ if sid<>public.gz_quick_sale(c,req,d,4000,'pix',2) or (select count(*) from public.gz_ledger where sale_id=sid)<>1
+ or not exists(select from public.gz_sales where id=sid and sold_on=d and sale_count=2 and cost_missing)
+ or exists(select from public.gz_stock_movements where sale_id=sid) then raise exception 'Avulsa inconsistente'; end if;
+ begin
+  perform public.gz_quick_sale(c,gen_random_uuid(),d+2,4000,'pix');
+  raise exception 'Aceitou data futura';
+ exception when raise_exception then if sqlerrm<>'Confira os dados da venda' then raise; end if;end;
+end $$;
 reset role;
 rollback;

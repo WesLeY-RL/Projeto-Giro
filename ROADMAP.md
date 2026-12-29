@@ -8,7 +8,7 @@ Atualização de 29/12/2026. Trabalho em branch separada. O documento de requisi
 | 02 Infraestrutura | Parcial | Esquema PostgreSQL, adaptadores e configuração sem segredos | Conectar projeto Supabase e validar Auth real |
 | 03 Autenticação | Parcial | Portal com SDK, Google, cadastro, recuperação, sessões e TOTP, associações e UUID mestre/AAL2 | Verificação com provedor, convites, passkeys quando suportadas e provisionamento administrativo |
 | 04 Segurança e LGPD | Parcial | RLS, papéis, auditoria, segredos fora do Git e nove minutas | Concorrência, execução dos direitos dos titulares e revisão jurídica |
-| 05 Armazenamento | Parcial | Adaptador de quota real, alocação, alertas, job e backup criptografado testados localmente | Tornar Drive privado, OAuth institucional/pessoal, criar diretórios, persistir quotas, agendar job e notificações, restaurar backup real |
+| 05 Armazenamento | Parcial | Adaptador de quota real, alocação, alertas, job e backup criptografado testados localmente | OAuth institucional/pessoal, criar diretórios, persistir quotas, agendar job e notificações, restaurar backup real |
 | 06 Gestão | Parcial | Caixa integrado/turnos, pagamentos mistos, CSV/XLSX, modelos, mapeamento, deduplicação, serviços, reversão imediata, dashboard por plano, checklist | Integrar caixa completo, filiais/logística completas, exportação XLSX/PDF, importação transacional e testes visuais |
 | 07 Monetização | Parcial | Catálogo, lançamento gratuito, regras de cupom, vales/créditos, adicionais, agendamento e adaptador Asaas Sandbox | Cota transacional, checkout, assinaturas, conciliação real, inadimplência, reembolso/cancelamento e testes e2e |
 | 08 Control Center | Parcial | Atendimento e campanhas com MFA no portal | Gestão comercial/financeira completa, suporte, notificações e infraestrutura |
@@ -22,7 +22,7 @@ Atualização de 29/12/2026. Trabalho em branch separada. O documento de requisi
 ## Próximo marco
 
 1. Configurar ambiente Supabase de teste, Google Auth e identidade institucional verificada com MFA. Aplicar migração e executar casos SQL com usuários sintéticos.
-2. Corrigir acesso público de edição da pasta Drive institucional, verificar capacidade real, criar diretórios privados por empresa e agendar monitor.
+2. Conectar OAuth institucional, verificar capacidade via API, criar diretórios privados por empresa e agendar monitor.
 3. Ligar interface à persistência autenticada. Integrar cotas, versões comerciais, carteira, resgates e outbox em transações.
 4. Autorizar Asaas no Sandbox e notificações, sem cobrança real; validar a jornada.
 5. Revisar políticas jurídicas, testar, aprovar infraestrutura e publicar após autorização.
@@ -42,5 +42,8 @@ Metas ainda não mensuradas: LCP até 2,5 s, INP até 200 ms, CLS até 0,1, disp
 - CI 52517385431 aprovada. PostgreSQL descartável com contrato Auth simulado, isolamento, permissões, consentimentos, solicitações, resposta auditada, resgate idempotente e bloqueio administrativo. Compilação do portal com chave fictícia. A execução do Chrome em 390 e 1366 px validou a compra, contagem, abertura e venda com troco. Não equivale a certificação de acessibilidade ou inspeção de cada tela.
 - Na demonstração, compra imediata ou a prazo, custo médio, contagem e histórico. A aquisição reduz caixa quando paga. O custo do estoque vendido compõe resultado sem repetir a aquisição como despesa operacional.
 - Portal separado em portal/ com cadastro de empresa e produto, venda rápida persistente por RPC, consentimentos, atendimento e promoções. Carteira de concessões com vencimento e um resgate por empresa/campanha. Falta consumo de saldo em checkout, processamento de notificações e contratação. Não usar dados reais.
-- Drive ainda público. O conector instalado não restringe pastas. A preparação do servidor em backend/storage/folders.mjs exige token do proprietário verificado, ID da raiz em ambiente protegido e removePublicLink explícito. Quatro testes com respostas simuladas. Não provisionar enquanto houver acesso amplo.
+- Drive institucional restrito pelo proprietário. Oito pastas verificadas na interface web. A preparação do servidor em backend/storage/folders.mjs exige token do proprietário verificado, ID da raiz em ambiente protegido e removePublicLink explícito. Quatro testes com respostas simuladas. Integração OAuth pelo servidor ainda pendente.
 - Sem publicação, cobrança ou projeto externo criado. A demonstração pode ser baixada como artefato GiroZelo-Demo de uma execução aprovada da branch. Validade configurada em sete dias.
+
+## Registro após o expediente
+A partir da migração 005 o portal registra vendas avulsas com data comercial separada do instante de gravação, quantidade e custo opcional. O calendário do portal usa São Paulo. Não há baixa de estoque nem alteração de turno. O cartão fica a receber no banco. A demonstração usa a data do dispositivo e trata cartão como entrada simulada. A data passada atualiza os totais do período sem reescrever vendas anteriores. A chave de retentativa evita repetir a mesma requisição, mas não detecta dois lançamentos independentes do mesmo valor.

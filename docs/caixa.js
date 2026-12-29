@@ -128,7 +128,7 @@ function posHistoryBrowse(n) { posHistoryPage=n; $('posHistory').innerHTML=posHi
 function pdv() {
   const search='<input class="pos-search block" type="search" aria-label="Buscar produto ou serviço" placeholder="Buscar produto ou serviço" oninput="posBrowse(0,this.value)" value="'+esc(posQuery)+'">';
   const history=(db.shifts||[]).map(x=>[esc(x.start),esc(x.end),money(x.gross),money(x.expected),money(x.counted),money(x.difference)]);
-  return shiftPanel() + '<div class="cols pos-layout">' +
+  return '<div class="row wrap">'+primary('Registrar venda','quickSale()')+'<small>Hoje ou em outra data, sem abrir caixa.</small></div>'+shiftPanel() + '<div class="cols pos-layout">' +
     card('Catálogo',search+'<div id="posCatalog">'+posCatalog()+'</div>','pos-catalog')+
     card('Pedido atual',posCart(),'pos-cart')+'</div>'+
     (db.orders.length ? card('Orçamentos',db.orders.map((o,i)=>line(esc(o.name),btn('Carregar pedido','loadOrder('+i+')'))).join('')) : '')+
@@ -200,7 +200,7 @@ function salesTable(rows,act=false) {
       actions.push(btn('Recibo','receipt('+i+')','link')+
         (x.cancel?'':closed?tag('Turno fechado'):btn('Estornar','refund('+i+')','link')));
     }
-    return [esc(x.name)+(x.cancel?' · Estornada':''),date(x.day),tag(esc(saleLabel(x)),saleDue(x)?'warn':''),money(x.value),...actions];
+    return [esc(x.name)+(x.quick?' · Avulsa':'')+(x.cancel?' · Estornada':''),date(x.day),tag(esc(saleLabel(x)),saleDue(x)?'warn':''),money(x.value),...actions];
   }));
 }
 function refund(i) {
@@ -221,9 +221,38 @@ function receipt(i) {
   if (!x) return;
   const items=x.lines?x.lines.map(l=>line(l.qty+' × '+esc(l.name),money(l.qty*l.price))).join(''):line(esc(x.name),money(x.value));
   const parts=pay.map((p,j)=>salePart(x,j)?line(p,money(salePart(x,j))):'').join('');
-  show('Recibo de simulação','<div class="receipt"><h2>'+esc(db.store)+'</h2><small>'+esc(x.time||x.day)+' · '+esc(x.seller)+' · '+esc(x.id)+'</small>'+
+  show('Recibo de simulação','<div class="receipt"><h2>'+esc(db.store)+'</h2><small>'+esc(x.quick?x.day.split('-').reverse().join('/')+' · Lançada em '+new Date(x.recordedAt).toLocaleString('pt-BR'):x.time||x.day)+' · '+esc(x.seller)+' · '+esc(x.id)+'</small>'+
     (x.cancel?'<h2>Venda estornada</h2>':'')+items+line('Total',money(x.value))+parts+
     (x.change?line('Dinheiro entregue',money(salePart(x,2)+x.change))+line('Troco',money(x.change)):'')+
     line('Cliente',esc(x.client||'Balcão'))+(!x.cancel && saleDue(x)?line('Vencimento',esc(x.due)):'')+
     '<small>Sem valor fiscal · Dados de demonstração</small></div><div class="row wrap block">'+btn('Imprimir','window.print()')+btn('Voltar ao caixa','modal.close()','primary')+'</div>');
+}
+
+// Registro avulso: data da venda e momento de digitação têm significados distintos.
+function quickSale(){
+ if(!allowed(1))return;
+ const id=uid();
+ form('Registrar venda',
+  posMoneyInput('Valor recebido','value','','required autofocus')+
+  field('Data da venda','day',today(),'date','required max="'+today()+'" min="1900-01-01"')+
+  select('Como recebeu?','method',pay.slice(0,3))+
+  '<details><summary>Descrição, custo e quantidade de vendas</summary>'+
+  field('Descrição','label','','text','maxlength="100"')+
+  posMoneyInput('Custo total dos itens','cost')+
+  num('Número de vendas incluídas','count',1,1,1)+'</details>'+
+  '<small>Registre uma venda ou o total de uma forma de pagamento. Inclua só o que ainda não lançou. O valor entra no financeiro sem alterar a gaveta ou o estoque.</small>',
+  f=>recordQuick(f,id),'Salvar venda');
+}
+function recordQuick(f,id){
+ if(!allowed(1)||db.sales.some(x=>x.id===id))return 'Lançamento indisponível ou já salvo.';
+ const day=f.day,value=posCents(f.value),cost=posCents(f.cost),method=Number(f.method),count=Number(f.count||1);
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||day<'1900-01-01'||day>today()||!Number.isFinite(Date.parse(day))||new Date(day).toISOString().slice(0,10)!==day)return 'Confira a data da venda.';
+ if(!Number.isSafeInteger(value)||value<1||!Number.isSafeInteger(cost)||!['0','1','2'].includes(f.method)||!Number.isInteger(count)||count<1||count>1000000)return 'Confira o valor, o custo e a quantidade.';
+ const name=(f.label||'').trim()||(count===1?'Venda avulsa':'Resumo de '+count+' vendas');
+ const rows=sales().filter(x=>x.day===day&&salePart(x,method)>0)
+ if(rows.length&&!confirm('Já existem '+money(sum(rows,x=>salePart(x,method)))+' em '+pay[method]+' nessa data. Somar mais '+money(value)+'?'))return 'Confira os lançamentos antes de somar.';
+ const entry={id,day,recordedAt:new Date().toISOString(),name,value,method,cost,count,costMissing:!String(f.cost??'').trim(),seller:db.role===1?'Ana':'Wesley',items:[],stockApplied:false,quick:true};
+ const next={...db,sales:[entry,...db.sales]};
+ try{sessionStorage.setItem(key,JSON.stringify(next))}catch{return 'Sem espaço na sessão. A venda não foi registrada.'}
+ db=next;posHistoryPage=0;
 }
