@@ -1,5 +1,8 @@
 import {createClient} from '@supabase/supabase-js'
-const api=createClient(window.GZ.url,window.GZ.key,{auth:{flowType:'pkce',storage:sessionStorage,storageKey:'gz-hml'}})
+// Compartilhar só o verificador temporário do link entre abas. Sessões ficam na aba.
+const storeFor=k=>k.endsWith('-code-verifier')?localStorage:sessionStorage
+const storage={getItem:k=>storeFor(k).getItem(k),setItem:(k,v)=>storeFor(k).setItem(k,v),removeItem:k=>storeFor(k).removeItem(k)}
+const api=createClient(window.GZ.url,window.GZ.key,{auth:{flowType:'pkce',storage,storageKey:'gz-hml'}})
 const auth=api.auth, main=document.querySelector('main'), status=document.querySelector('#status')
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 const input=(name,label,type='text',attr='required')=>'<label>'+label+'<input name="'+name+'" type="'+type+'" '+attr+'></label>'
