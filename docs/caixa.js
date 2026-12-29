@@ -128,7 +128,7 @@ function posHistoryBrowse(n) { posHistoryPage=n; $('posHistory').innerHTML=posHi
 function pdv() {
   const search='<input class="pos-search block" type="search" aria-label="Buscar produto ou serviço" placeholder="Buscar produto ou serviço" oninput="posBrowse(0,this.value)" value="'+esc(posQuery)+'">';
   const history=(db.shifts||[]).map(x=>[esc(x.start),esc(x.end),money(x.gross),money(x.expected),money(x.counted),money(x.difference)]);
-  return '<div class="row wrap">'+primary('Registrar venda','quickSale()')+'<small>Hoje ou em outra data, sem abrir caixa.</small></div>'+shiftPanel() + '<div class="cols pos-layout">' +
+  return '<div class="row wrap">'+primary('Venda avulsa','quickSale()')+'<small>Hoje ou em outra data, sem abrir caixa.</small></div>'+shiftPanel() + '<div class="cols pos-layout">' +
     card('Catálogo',search+'<div id="posCatalog">'+posCatalog()+'</div>','pos-catalog')+
     card('Pedido atual',posCart(),'pos-cart')+'</div>'+
     (db.orders.length ? card('Orçamentos',db.orders.map((o,i)=>line(esc(o.name),btn('Carregar pedido','loadOrder('+i+')'))).join('')) : '')+

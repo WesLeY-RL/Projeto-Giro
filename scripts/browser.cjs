@@ -25,7 +25,7 @@ for(const width of [390,1366]){
  assert.equal(await page.evaluate(()=>db.stockLog[0].amount),700)
  await click('Conferir inventário');await fill('qty','77');await fill('note','Contagem');await click('Salvar contagem')
  await page.evaluate(()=>go(1));await click('Abrir caixa');await click('Iniciar turno')
- await page.evaluate(()=>{add(0,1);checkout()});await fill('p0','3');await fill('p2','4');await click('Registrar venda')
+ await page.evaluate(()=>{add(0,1);checkout()});await fill('p0','3');await fill('p2','4');await page.locator('dialog').getByRole('button',{name:'Registrar venda',exact:true}).click()
  assert.equal(await page.evaluate(()=>db.sales[0].change),200)
  assert.equal(await page.evaluate(()=>db.products[0].stock),76)
  assert.deepEqual(errors,[])
