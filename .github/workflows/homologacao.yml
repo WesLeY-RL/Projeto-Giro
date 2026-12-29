@@ -47,6 +47,12 @@ jobs:
         env:
           SUPABASE_URL: https://fixture.supabase.co
           SUPABASE_PUBLISHABLE_KEY: sb_publishable_fixture
+      - name: Verificar formulário e recuperação com provedor simulado
+        run: |
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.56.1
+          python3 -m http.server 8080 --bind 127.0.0.1 -d portal/dist &
+          trap 'kill $!' EXIT
+          CHROME_PATH="$(command -v google-chrome)" node scripts/portal-browser.cjs
   navegador:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -57,3 +63,8 @@ jobs:
           node-version: '22'
       - run: npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.56.1
       - run: CHROME_PATH="$(command -v google-chrome)" node scripts/browser.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GiroZelo-Demo
+          path: docs/
+          retention-days: 7

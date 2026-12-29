@@ -4,7 +4,7 @@ Este pacote deriva do ponto de venda v1.9. Use dados fictícios. A demonstraçã
 
 ## Desenvolvimento e homologação
 
-Esta versão em branch separada não foi publicada. Consulte [ROADMAP.md](ROADMAP.md), [ARCHITECTURE.md](ARCHITECTURE.md) e o [backend](backend/README.md). Execute `node scripts/check.cjs` para testes locais; o teste SQL de integração exige Supabase. O catálogo de preços é gerado com `node scripts/build-catalog.cjs`. O lançamento gratuito é o modo inicial de referência, sem cobrança nem contratação. O Drive institucional requer revisão de permissões e OAuth; mantenha os segredos fora do Git. O .env.example documenta as variáveis sem valores reais.
+Esta versão em branch separada não foi publicada. Consulte [ROADMAP.md](ROADMAP.md), [ARCHITECTURE.md](ARCHITECTURE.md) e o [backend](backend/README.md). Execute `node scripts/check.cjs` para testes locais; o GitHub Actions executa SQL em PostgreSQL descartável com Auth simulado. Veja o [portal separado](portal/README.md) para homologar o provedor real. O fluxo de navegador gera GiroZelo-Demo com os arquivos estáticos de docs para teste local por sete dias. Extraia e abra index.html. O catálogo de preços é gerado com `node scripts/build-catalog.cjs`. O lançamento gratuito é o modo inicial de referência, sem cobrança nem contratação. O Drive institucional requer revisão de permissões e OAuth; mantenha os segredos fora do Git. O .env.example documenta as variáveis sem valores reais.
 
 ## 1. Demonstração pública anterior e piloto Apps Script
 
