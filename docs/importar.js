@@ -123,6 +123,7 @@ const GZImport = (() => {
           const d=day(f.day), value=amount(f.value,'Valor'), importKey=f.id?'id:'+code(f.id):JSON.stringify([code(label),d,value,f.qty?+f.qty:0,code(f.client),norm(f.payment||f.type)]);
           requireValue(!seen.has(importKey), 'Registro repetido. Para movimentos distintos, informe identificadores exclusivos.');
           if(type==='vendas'){
+            requireValue(!p?.inactive,'Produto desativado.');
             requireValue(d<=today(),'Não é possível importar uma venda futura.');
             requireValue(/^\d{1,6}$/.test(f.qty)&&+f.qty>0,'Quantidade deve ser um inteiro positivo.');
             const q=+f.qty, method=[['pix'],['cartao','credito','debito','cartaodecredito','cartaodedebito'],['dinheiro','especie'],['fiado','aprazo','prazo']].findIndex(group=>group.includes(norm(f.payment)));
@@ -162,6 +163,7 @@ const GZImport = (() => {
             requireValue(/^\d{1,7}$/.test(f.stock),'Saldo deve ser inteiro não negativo.');
             requireValue(j!==-1,'Vários produtos com o mesmo nome.');
             requireValue(!p||options.update,'Produto existente. Para substituir o saldo, marque a opção de atualização.');
+            requireValue(!p?.inactive,'Produto desativado.');
             requireValue(!p?.service,'Serviços não possuem saldo de estoque.');
             requireValue(p||(f.price&&f.cost),'Produto novo exige preço e custo.');
             const item={...p,name:p?.name||label,price:f.price?amount(f.price,'Preço'):p.price,cost:f.cost?amount(f.cost,'Custo',true):p.cost,detail:f.detail||p?.detail||'',stock:+f.stock,service:false};
@@ -214,7 +216,7 @@ const GZImport = (() => {
         const map=Object.fromEntries(fieldsList.map(k=>[k,+$('imp_'+k).value]));
         result=prepare(type,rows,{map,stock:!!modal.querySelector('[name=impStock]')?.checked,update:!!modal.querySelector('[name=impUpdate]')?.checked});
         const {errors,changes,total}=result;
-        let html=tag(changes.length+' válidas')+(total?' · Soma dos valores '+money(total):'');
+        let html=tag((errors.length+changes.length)+' processadas')+' '+tag(errors.filter(x=>/repetido|existente/.test(x[1])).length+' duplicidades')+' '+tag(changes.length+' válidas')+(total?' · Soma dos valores '+money(total):'');
         if(errors.length){
           html+=' '+tag(errors.length+' com erro','bad')+'<p class="sub">Nada foi alterado. Corrija as colunas ou o arquivo e envie novamente.</p>';
           html+=errors.slice(0,5).map(([n,msg])=>'<p class="bad">Linha '+n+' · '+esc(msg)+'</p>').join('')+'<button id="impErrors">Baixar erros</button>';

@@ -87,7 +87,7 @@ function posPager(pageNo,totalCount,size,callback) {
 }
 function posCatalog() {
   const query = posFold(posQuery.trim()), size = 12;
-  const indexed = db.products.map((p,i)=>[p,i]).filter(([p]) => !query || posFold([p.name,p.sku,p.code,p.detail].join(' ')).includes(query));
+  const indexed = db.products.map((p,i)=>[p,i]).filter(([p]) => !p.inactive && (!query || posFold([p.name,p.sku,p.code,p.detail].join(' ')).includes(query)));
   posPage = Math.min(posPage, Math.max(0,Math.ceil(indexed.length/size)-1));
   const out = indexed.slice(posPage*size,(posPage+1)*size).map(([p,i]) => {
     const stock = p.service ? 'Serviço' : p.stock+' un.';
@@ -101,7 +101,7 @@ function posBrowse(n, query=posQuery) {
 }
 function add(j,d) {
   const p = db.products[j], x = cart.find(it=>it[0]===j);
-  if (!p || !Number.isInteger(d) || !d) return;
+  if (!p || (p.inactive&&d>0) || !Number.isInteger(d) || !d) return;
   if (d>0 && !p.service && (x?.[1] || 0)+d > p.stock) return notify('Estoque insuficiente.');
   if (d>0 && (x?.[1] || 0)+d>9999) return notify('Limite de quantidade por item.');
   if (x) x[1]=Math.max(0,x[1]+d);
@@ -128,11 +128,11 @@ function posHistoryBrowse(n) { posHistoryPage=n; $('posHistory').innerHTML=posHi
 function pdv() {
   const search='<input class="pos-search block" type="search" aria-label="Buscar produto ou serviço" placeholder="Buscar produto ou serviço" oninput="posBrowse(0,this.value)" value="'+esc(posQuery)+'">';
   const history=(db.shifts||[]).map(x=>[esc(x.start),esc(x.end),money(x.gross),money(x.expected),money(x.counted),money(x.difference)]);
-  return '<div class="row wrap">'+primary('Venda avulsa','quickSale()')+btn('Resumo do dia','dailySummary()')+'<small>Hoje ou em outra data, sem abrir caixa.</small></div>'+shiftPanel() + '<div class="cols pos-layout">' +
+  return '<div class="row wrap">'+primary('Venda avulsa','quickSale()')+btn('Resumo do dia','dailySummary()')+'<small>Hoje ou em outra data, sem abrir caixa.</small></div>'+(db.counter===false?'':shiftPanel() + '<div class="cols pos-layout">' +
     card('Catálogo',search+'<div id="posCatalog">'+posCatalog()+'</div>','pos-catalog')+
     card('Pedido atual',posCart(),'pos-cart')+'</div>'+
     (db.orders.length ? card('Orçamentos',db.orders.map((o,i)=>line(esc(o.name),btn('Carregar pedido','loadOrder('+i+')'))).join('')) : '')+
-    (history.length ? card('Turnos encerrados',table(['Abertura','Fechamento','Vendas','Esperado','Contado','Diferença'],history)) : '')+
+    (history.length ? card('Turnos encerrados',table(['Abertura','Fechamento','Vendas','Esperado','Contado','Diferença'],history)) : ''))+
     card('Histórico do período','<div id="posHistory">'+posHistory()+'</div>');
 }
 
@@ -189,6 +189,7 @@ function checkout() {
       const client=(f.client||'').trim();
       if ((db.mandatory||parts[3]) && !client) return 'Informe o cliente.';
       if (parts[3] && (!/^\d{4}-\d{2}-\d{2}$/.test(f.due)||f.due<today()||!Number.isFinite(Date.parse(f.due))||new Date(f.due).toISOString().slice(0,10)!==f.due)) return 'Confira o vencimento do fiado.';
+      if(cart.some(([j])=>db.products[j].inactive))return 'Produto desativado.';
       if (cart.some(([j,q])=>!db.products[j].service && db.products[j].stock<q)) return 'Estoque insuficiente.';
       const lines=cart.map(([j,q])=>({name:db.products[j].name,price:db.products[j].price,qty:q,stocked:!db.products[j].service}));
       const cost=sum(cart,([j,q])=>db.products[j].cost*q);

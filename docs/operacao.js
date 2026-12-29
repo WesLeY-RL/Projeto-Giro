@@ -2,7 +2,7 @@
 
 // Operações da prévia. O extrato de vendas permanece no PDV.
 function operationPanel() {
-  if (!allowed(3) || !db.products.some(p => !p.service)) return '';
+  if (!allowed(3) || !db.products.some(p => !p.inactive&&!p.service)) return '';
   const history = db.stockLog || [];
   const actions = (allowed(2) ? btn('Registrar compra','stockForm(true)','primary',14) : '') +
     btn('Conferir inventário','stockForm(false)') +
@@ -27,7 +27,7 @@ function stockHistory(pageIndex=0) {
 }
 function stockForm(purchase) {
   if (!allowed(3) || (purchase && !allowed(2))) return;
-  const items=db.products.map((p,i)=>p.service?'':'<option value="'+i+'">'+esc(p.name)+' · '+p.stock+' un.</option>').join('');
+  const items=db.products.map((p,i)=>p.inactive||p.service?'':'<option value="'+i+'">'+esc(p.name)+' · '+p.stock+' un.</option>').join('');
   const productSelect='<label>Produto<select name="item" required>'+items+'</select></label>';
   const fields=purchase?
     num('Quantidade recebida','qty','',1,1)+
@@ -46,7 +46,7 @@ function recordStock(f,purchase,request) {
   if (!allowed(3) || (purchase && !allowed(2))) return 'Perfil sem acesso a esta operação.';
   if (!request || db.stockLog?.some(m=>m.id===request)) return 'Operação já registrada.';
   const index=Number(f.item),p=db.products[index],qty=Number(f.qty),note=String(f.note||'').trim();
-  if (!/^\d+$/.test(f.item) || !p || p.service) return 'Selecione um produto com estoque.';
+  if (!/^\d+$/.test(f.item) || !p || p.inactive || p.service) return 'Selecione um produto com estoque.';
   if (cart.some(([i])=>i===index)) return 'Retire este produto do pedido aberto antes da alteração.';
   if (!/^\d{1,7}$/.test(f.qty) || !Number.isSafeInteger(qty) || (purchase && qty===0)) return 'Confira a quantidade em unidades inteiras.';
   if (note.length>120 || (!purchase && !note)) return 'Informe o motivo da contagem em até 120 caracteres.';

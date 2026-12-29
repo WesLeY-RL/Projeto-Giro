@@ -47,3 +47,9 @@ Metas ainda não mensuradas: LCP até 2,5 s, INP até 200 ms, CLS até 0,1, disp
 
 ## Registro após o expediente
 A partir da migração 005 o portal registra vendas avulsas com data comercial separada do instante de gravação, quantidade e custo opcional. O calendário do portal usa São Paulo. Não há baixa de estoque nem alteração de turno. O cartão fica a receber no banco. A demonstração usa a data do dispositivo e trata cartão como entrada simulada. A data passada atualiza os totais do período sem reescrever vendas anteriores. A chave de retentativa evita repetir a mesma requisição, mas não detecta dois lançamentos independentes do mesmo valor.
+
+## Reformulação financeira e atualização dinâmica • 29/12/2026
+- Demonstração em docs/ com resumo por pagamentos, complemento do dia e correção com histórico. Despesas por competência, previsões recorrentes finitas, baixas parciais, aportes e retiradas, projeções de equipe, preços e metas. Filtros limitados a 366 dias. Cálculos e fichas locais persistem somente na sessão. Estoque opcional com desativação e reativação.
+- Portal em portal/ com migração 006 para contas por empresa e baixas idempotentes. Até 100 contas recentes na tela. Revalidação da tela principal a cada 90 segundos quando visível, ao retornar, reconectar ou atualizar manualmente. Ações invalidam grupos relacionados. Conferência do saldo anterior nas baixas. A tela de atendimento aberta não é revalidada em segundo plano.
+- CI 52521582907 aprovada em PostgreSQL descartável, Chrome e provedor de autenticação simulado. Testes automatizados não comprovam tempo humano de preenchimento nem sincronização em dois dispositivos reais.
+- Pendentes no portal conectado: resumo detalhado, fichas e recorrências da demonstração, extrato da operadora, integrações externas e validação com usuários reais. Alertas de armazenamento configuráveis em 70/85/95%, sem agendador institucional ativo.

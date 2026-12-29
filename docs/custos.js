@@ -86,7 +86,7 @@ const GZCosts=(()=>{
   if(k===1)return name+val('people','Pessoas',1,1,1)+val('days','Dias trabalhados por mês',22,1,1)+val('hours','Horas mensais por pessoa',176,.01)+select('Cálculo','mode',['Simples • total da equipe','Detalhado • por pessoa'],d.mode)+val('total','Total mensal da equipe no modo simples (R$)')+'<details id="gzPay"><summary>Valores mensais por pessoa no modo detalhado</summary>'+field('Contratação e regime','regime',d.regime||'','text','maxlength="100"')+group(salary)+'</details>'+check('Já incluí essa equipe nas despesas do mês','included',!!d.included)+'<small>Informe os valores aplicáveis ao seu regime. A simulação não lança despesas.</small>';
   if(k===2){
    let list='';for(let i=0;d['part'+i]!==undefined;i++)list+=ingredient(i,d);
-   return name+select('Usar preço e custo do catálogo','catalog',['Preencher manualmente',...db.products.map(x=>x.name)])+
+   return name+select('Usar preço e custo do catálogo','catalog',['Preencher manualmente',...db.products.filter(x=>!x.inactive).map(x=>x.name)])+
    val('amount','Rendimento do lote ou nº de serviços',1,1,1)+val('v0','Materiais ou custo direto do lote (R$)')+
    '<div id="gzMix">'+list+'</div>'+btn('Adicionar ingrediente','GZCosts.add()')+
    '<details><summary>Tempo e outros custos diretos</summary>'+val('time','Minutos no lote ou serviço')+val('people','Pessoas envolvidas',1,1,1)+val('wage','Hora de cada pessoa (R$)')+expenses.slice(1).map((x,i)=>val('v'+(i+1),x+' (R$)')).join('')+'</details>'+
@@ -109,7 +109,7 @@ const GZCosts=(()=>{
   const f=modal.querySelector('form'),out=$('gzResult');
   function update(event){
    if(event?.target.name==='catalog'&&+event.target.value){
-    const product=db.products[+event.target.value-1];
+    const product=db.products.filter(x=>!x.inactive)[+event.target.value-1];
     f.elements.namedItem('name').value=product.name;f.elements.current.value=product.price/100;f.elements.v0.value=product.cost/100;f.elements.amount.value=1
    }
    if(k===1){$('gzPay').open=+f.elements.mode.value===1;f.elements.total.parentElement.hidden=$('gzPay').open}
