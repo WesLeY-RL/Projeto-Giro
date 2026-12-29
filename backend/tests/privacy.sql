@@ -58,6 +58,9 @@ declare t uuid:=current_setting('gz.test.t')::uuid;
 begin
     if exists(select from public.gz_requests) then raise exception 'Leitura direta pelo mestre'; end if;
     if (select count(*) from public.gz_request_queue())<>2 then raise exception 'Fila incorreta'; end if;
+    if not public.gz_can_manage() then raise exception 'Mestre MFA recusado'; end if;
+    perform public.gz_campaign('BEMVINDO','Fundadores','credit',2000,'starter',1,now()+interval '1 day');
+    if (select count(*) from public.gz_campaigns())<>1 then raise exception 'Campanha ausente'; end if;
     perform public.gz_review_request(t,'Triagem do pedido');
     perform public.gz_review_request(t,'Análise concluída','resolved','Resposta fictícia');
     if not exists(select from public.gz_audit where action='request.read' and metadata->>'request_id'=t::text)
@@ -68,6 +71,14 @@ select set_config('request.jwt.claims','{"sub":"aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaa
 select set_config('request.jwt.claim.sub','aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa',true);
 do $$
 begin
+    if public.gz_can_manage() then raise exception 'Cliente com acesso administrativo'; end if;
+    perform public.gz_redeem(current_setting('gz.test.c')::uuid,'bemvindo');
+    perform public.gz_redeem(current_setting('gz.test.c')::uuid,'BEMVINDO');
+    if (select sum(amount) from public.gz_benefits) is distinct from 2000::bigint then raise exception 'Crédito incorreto'; end if;
+    begin
+        perform public.gz_campaigns();
+        raise exception 'Fila promocional indevida';
+    exception when insufficient_privilege then null; end;
     if not exists(select from public.gz_requests where id=current_setting('gz.test.t')::uuid
         and status='resolved' and response='Resposta fictícia') then raise exception 'Resposta ausente'; end if;
 end $$;

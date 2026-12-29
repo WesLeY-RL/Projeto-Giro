@@ -43,13 +43,18 @@ async function render(){
  const [products,sales,roles,requests,events]=await Promise.all([take(query('products','id,name,price_cents,stock,kind').eq('active',true).order('name')),take(query('sales','total_cents,created_at').order('created_at',{ascending:false}).limit(10)),take(query('memberships','role').eq('user_id',user.id).single()),take(query('requests','kind,status,response,created_at').eq('user_id',user.id).order('created_at',{ascending:false}).limit(10)),take(query('consent_events','purpose,granted,created_at').eq('user_id',user.id).order('created_at',{ascending:false}))])
  const can=roles.role
  ui+=card('Empresa',form('switch',select('company','Unidade disponível',companies.map(x=>[x.id,x.name])).replace('value="'+company+'"','selected value="'+company+'"'),'Carregar')+'<p>Perfil · '+esc(can)+'</p>')
+ if(can==='owner'){
+ const benefits=await take(query('benefits','name,kind,amount,expires').order('created_at',{ascending:false}))
+ const valid=benefits.filter(b=>Date.parse(b.expires)>Date.now()&&['gift','credit'].includes(b.kind))
+ ui+=card('Minha carteira','<p>Créditos e vales vigentes · '+cash(valid.reduce((a,b)=>a+b.amount,0))+'</p><small>Sem saque ou cobrança. Valores de teste.</small>'+form('redeem',input('code','Código promocional'),'Resgatar')+benefits.map(b=>'<p>'+esc(b.name)+' · '+(b.kind==='percent'?b.amount/100+'%':cash(b.amount))+' · '+(Date.parse(b.expires)>Date.now()?'até ':'expirado em ')+new Date(b.expires).toLocaleString('pt-BR')+'</p>').join(''))
+ }
  if(['owner','manager','stock'].includes(can))ui+=card('Novo item',form('product',input('code','Código')+input('name','Nome')+select('kind','Tipo',[['product','Produto'],['service','Serviço']])+amount('price','Preço em R$',.01)+amount('cost','Custo em R$')+input('stock','Saldo inicial · use zero para serviço','number','required min="0" step="1"'),'Cadastrar'))
  if(['owner','manager','sales'].includes(can)&&products.length)ui+=card('Venda rápida',form('sale',input('request','','hidden','value="'+crypto.randomUUID()+'"')+select('item','Item',products.map(x=>[x.id,x.name+' • '+cash(x.price_cents)+(x.kind==='service'?'':' • saldo '+x.stock)]))+input('quantity','Quantidade','number','required min="1" max="9999" value="1"')+select('method','Pagamento',[['pix','Pix'],['card','Cartão'],['cash','Dinheiro']]),'Registrar venda'))
  ui+=card('Catálogo',products.map(x=>'<p>'+esc(x.name)+' · '+cash(x.price_cents)+' · '+(x.kind==='service'?'serviço':x.stock+' un.')+'</p>').join('')||'Nenhum item disponível.')
  if(['owner','manager','sales','finance'].includes(can))ui+=card('Últimas vendas',sales.map(s=>'<p>'+new Date(s.created_at).toLocaleString('pt-BR')+' · '+cash(s.total_cents)+'</p>').join('')||'Nenhuma venda registrada.')
  ui+=card('Privacidade e suporte',['analytics','marketing'].map(k=>button(k,(events.find(x=>x.purpose===k)?.granted?'Revogar':'Permitir')+(k==='analytics'?' análise de uso':' marketing'))).join('')+'<hr>'+form('request',select('kind','Solicitação',kinds)+input('message','Descrição sem senhas ou dados bancários','text','required maxlength="1000"'),'Registrar pedido')+requests.map(x=>'<p>'+esc(kinds.find(k=>k[0]===x.kind)?.[1])+' · '+esc(x.status)+' · '+esc(x.response)+'</p>').join(''))
  }
- if(levels.currentLevel==='aal2'&&await rpc('can_manage',{}))ui+=queueForm()
+ if(levels.currentLevel==='aal2'&&await rpc('can_manage',{}))ui+=queueForm()+await promoPanel()
  main.innerHTML=ui
 }
 async function perform(op,d,el){
@@ -87,6 +92,9 @@ async function perform(op,d,el){
  case 'marketing':case 'analytics':
  await rpc('set_consent',{p_company:company,p_purpose:op,p_version:'v1',p_granted:el.textContent.startsWith('Permitir')});break
  case 'request':await rpc('open_request',{p_company:company,p_kind:d.kind,p_message:d.message});status.textContent='Pedido registrado.';break
+ case 'campaign':await rpc('campaign',{p_code:d.code,p_name:d.name,p_kind:d.kind,p_amount:Math.round(100*Number(d.amount)),p_plan:d.plan||null,p_cap:Number(d.cap),p_expires:new Date(d.expires).toISOString()});break
+ case 'toggle':await rpc('pause_campaign',{p_id:d.id,p_active:d.active==='1'});break
+ case 'redeem':await rpc('redeem',{p_company:company,p_code:d.code});status.textContent='Benefício disponível na carteira.';break
  case 'queue':{
  const rows=await rpc('request_queue',{p_status:d.state,p_offset:Number(d.offset)})
  main.innerHTML=card('Control Center • Atendimento',rows.map(x=>form('review',input('id','','hidden','value="'+esc(x.request_id)+'"')+'<p>'+esc(x.kind)+' · '+esc(x.created_at)+'</p>'+input('reason','Justificativa do acesso','text','required minlength="10" maxlength="160"'),'Abrir com registro em auditoria')).join('')||'Nenhum pedido nesta página.')+queueForm();return}
@@ -113,3 +121,12 @@ auth.onAuthStateChange(event=>{
  if(event==='SIGNED_OUT'){company='';main.innerHTML='';login()}
 })
 render().catch(()=>{login();failure()})
+
+async function promoPanel(){
+ const rows=await rpc('campaigns',{})
+ const code=crypto.randomUUID().slice(0,13).toUpperCase()
+ const fields=input('name','Nome da campanha','text','required minlength="2" maxlength="100"')+input('code','Código personalizável','text','required pattern="[A-Za-z0-9_\\-]{6,48}" value="'+code+'"')+
+ select('kind','Benefício',[['percent','Desconto em %'],['fixed','Desconto em R$'],['gift','Vale em R$'],['credit','Crédito em R$']])+amount('amount','Valor em reais ou percentual até 100%',.01)+
+ select('plan','Elegibilidade',[['','Todos os planos'],['essencial','Essencial'],['starter','Starter'],['gestao','Gestão'],['business','Business']])+input('cap','Máximo de empresas','number','required min="1" max="100000" value="1"')+input('expires','Válido até','datetime-local')
+ return card('GiroZelo Promo',form('campaign',fields,'Criar campanha')+'<hr>'+rows.map(r=>form('toggle','<p>'+esc(r.name)+' · '+esc(r.code)+' · '+r.used+'/'+r.cap+'</p>'+input('id','','hidden','value="'+esc(r.id)+'"')+input('active','','hidden','value="'+(r.active?'0':'1')+'"'),r.active?'Pausar':'Reativar')).join(''))
+}
