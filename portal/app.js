@@ -115,7 +115,7 @@ async function run(op,el){
  try{await perform(op,data,el)}catch{failure()}finally{busy=false;main.inert=false}
 }
 main.onsubmit=e=>{e.preventDefault();run(e.target.dataset.op,e.target)}
-main.onclick=e=>{const b=e.target.closest('button[data-op]');if(b)run(b.dataset.op,b.closest('form')||b)}
+main.onclick=e=>{const b=e.target.closest('button[data-op]');if(b)run(b.dataset.op,['reset','resend'].includes(b.dataset.op)?main.querySelector('form[data-op=login]'):b.closest('form')||b)}
 auth.onAuthStateChange(event=>{
  if(event==='PASSWORD_RECOVERY'){recovering=true;setTimeout(()=>render().catch(failure),0)}
  if(event==='SIGNED_OUT'){company='';main.innerHTML='';login()}
