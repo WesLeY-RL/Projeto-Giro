@@ -1,7 +1,7 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
 const els={},form={},el=id=>els[id]??=( {style:{setProperty(){}},showModal(){this.open=true},close(){this.open=false},querySelector(){return form}} )
 const sandbox={assert,structuredClone,document:{getElementById:el,body:el('body')},matchMedia:()=>({matches:false}),sessionStorage:{setItem(){},getItem(){}},scrollTo(){},location:{protocol:'file:'},confirm:()=>true,setTimeout(){},clearTimeout(){},console,FormData:class{constructor(){return Object.entries(form.values)}}}
-vm.runInNewContext(['catalogo','app','xlsx','importar','caixa','operacao'].map(f=>fs.readFileSync(__dirname+'/../docs/'+f+'.js','utf8')).join('\n')+`
+vm.runInNewContext(['catalogo','app','xlsx','importar','caixa','operacao','custos'].map(f=>fs.readFileSync(__dirname+'/../docs/'+f+'.js','utf8')).join('\n')+`
 function submit(v){modal.querySelector().values=v;modal.querySelector().onsubmit({preventDefault(){}})}
 for(let seg=0;seg<5;seg++){
  db=seed(seg)

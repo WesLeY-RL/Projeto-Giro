@@ -10,7 +10,7 @@ eval(js+`
 $('base').value=50;$('open').onclick();add('Combo',2500);add('Combo',2500);$('pix').value=20;$('dinheiro').value=10;$('cartao').value=20;calc();assert(!$('sell').disabled);$('sell').onclick();assert.equal(db.turno.esperado,6000);assert.equal(db.turno.pedidos.length,1);$('count').value=59;$('close').onclick();assert(!db.turno);console.log($('last').textContent)
 `)
 const files=require('fs').readdirSync('docs').sort()
-assert.deepStrictEqual(files,['192.png','400Regular.ttf','512.png','700Bold.ttf','OFL.txt','catalogo.js','app.js','caixa.js','operacao.js','importar.js','xlsx.js','polish.css','caixa.html','icon.png','index.html','manifest.webmanifest','style.css','sw.js'].sort())
+assert.deepStrictEqual(files,['192.png','400Regular.ttf','512.png','700Bold.ttf','OFL.txt','catalogo.js','app.js','caixa.js','operacao.js','custos.js','importar.js','xlsx.js','polish.css','caixa.html','icon.png','index.html','manifest.webmanifest','style.css','sw.js'].sort())
 for(const file of files.filter(x=>/\.(html|js)$/.test(x)))assert(!/script\.google\.com|google\.script|Caixa\.json|getOAuthToken/.test(require('fs').readFileSync('docs/'+file,'utf8')))
 assert(!/script\.google\.com|google\.script|linkPrivado|Caixa\.json/.test(html))
 assert.equal(require('../privado/appsscript.json').webapp.access,'MYSELF')
