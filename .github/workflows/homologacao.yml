@@ -20,3 +20,17 @@ jobs:
         with:
           python-version: '3.12'
       - run: node scripts/check.cjs
+  postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Testar migrações e isolamento em PostgreSQL descartável
+        run: |
+          set -eu
+          sudo systemctl start postgresql
+          sudo -u postgres createdb gz_ci
+          for sql in backend/tests/fixture.sql backend/migrations/*.sql backend/tests/integration.sql backend/tests/privacy.sql; do
+            echo "Executando $sql"
+            sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d gz_ci < "$sql"
+          done
