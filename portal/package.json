@@ -1,0 +1,1 @@
+{"name":"girozelo-homologacao","private":true,"type":"module","scripts":{"build":"esbuild app.js --bundle --outfile=dist/app.js --platform=browser && cp index.html dist/ && node config.js","dev":"npm run build && python3 -m http.server 8080 --bind 127.0.0.1 -d dist"},"dependencies":{"@supabase/supabase-js":"2.95.3"},"devDependencies":{"esbuild":"0.25.12"}}
