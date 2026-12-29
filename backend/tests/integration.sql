@@ -151,5 +151,23 @@ begin
   raise exception 'Aceitou data futura';
  exception when raise_exception then if sqlerrm<>'Confira os dados da venda' then raise; end if;end;
 end $$;
+do $$
+declare c uuid:=current_setting('gz.test.company_a')::uuid; req uuid:=gen_random_uuid(); a uuid; d date:=current_date-2;
+begin
+ a:=public.gz_add_account(c,req,'Água','mixed',10000,4000,d,d);
+ if a<>public.gz_add_account(c,req,'Água','mixed',10000,4000,d,d) then raise exception 'Duplicação';end if;
+ if public.gz_settle_account(c,a,req,3000,d,0)<>7000 then raise exception 'Saldo incorreto';end if;
+ perform public.gz_settle_account(c,a,req,3000,d,0);
+ begin
+ perform public.gz_settle_account(c,a,gen_random_uuid(),2000,d,0);
+ raise exception 'Sobrescrita concorrente';
+ exception when raise_exception then if sqlerrm<>'Revise saldo e data' then raise;end if;end;
+ if public.gz_settle_account(c,a,gen_random_uuid(),7000,d,3000)<>0 then raise exception 'Saldo final incorreto';end if;
+end $$;
+select set_config('request.jwt.claims','{"sub":"bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb","role":"authenticated","aal":"aal2"}',true);
+select set_config('request.jwt.claim.sub','bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb',true);
+do $$ begin
+ if exists(select from public.gz_accounts) or exists(select from public.gz_settlements) then raise exception 'Dados expostos';end if;
+end $$;
 reset role;
 rollback;

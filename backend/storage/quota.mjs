@@ -108,10 +108,12 @@ export function growthForecast(history,quota,now=Date.now()){
   const recent=elapsed>0?(unique.at(-1).usage-unique.at(-2).usage)/elapsed:0;
   return {dailyGrowth,daysRemaining,projected,anomaly:recent>Math.max(3*dailyGrowth,.02*quota.limit)};
 }
-const thresholds=[[50,'informativo'],[65,'preventivo'],[75,'expansao'],[80,'prioritario'],[85,'urgente'],[90,'contingencia'],[95,'restricao'],[100,'bloqueio']];
+
 const horizons=[30,15,7,3,1];
 // Process every six hours with persisted state and transactional outbox. Stable IDs let retries deduplicate.
-export function monitorStorage({quota,history=[],state={},now=Date.now(),failed=false}){
+export function monitorStorage({quota,history=[],state={},now=Date.now(),failed=false,levels=[70,85,95]}){
+  required(Array.isArray(levels)&&levels.length===3&&levels.every((n,i)=>Number.isInteger(n)&&n>0&&n<100&&(!i||n>levels[i-1])),'Limiares inválidos');
+  const thresholds=[[levels[0],'atenção'],[levels[1],'planejamento'],[levels[2],'crítico'],[100,'bloqueio']];
   const active={},events=[];
   const forecasts=quota?growthForecast(history,quota,now):null;
   function alert(key,critical,details){
@@ -124,7 +126,7 @@ export function monitorStorage({quota,history=[],state={},now=Date.now(),failed=
   if(failed||!quota) alert('monitoramento-falhou',true,{});
   if(quota) {
     const reached=thresholds.filter(([n])=>100*quota.usage>=quota.limit*n).at(-1);
-    if(reached) alert('ocupacao-'+reached[0],reached[0]>=80,{percent:reached[0],level:reached[1]});
+    if(reached) alert('ocupacao-'+reached[0],reached[0]>=levels[1],{percent:reached[0],level:reached[1]});
     const remaining=forecasts.daysRemaining;
     if(remaining!==null){
       const horizon=horizons.filter(d=>remaining<=d).at(-1);

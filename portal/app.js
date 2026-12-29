@@ -26,7 +26,7 @@ function login(){
 // negócio é gravado em cache persistente ou compartilhado entre contas.
 const impacts={
  quick:['sales','finance'],sale:['sales','products','finance'],product:['products'],
- finance:['finance'],request:['requests'],analytics:['events'],marketing:['events'],
+ finance:['finance'],settlement:['finance'],request:['requests'],analytics:['events'],marketing:['events'],
  redeem:['benefits','campaigns'],campaign:['campaigns'],toggle:['campaigns']
 }
 let generation=0,scope='',cache=new Map(),pending=null,lastFull=0,signalOwner=null,timer
@@ -177,6 +177,18 @@ async function render(op='refresh'){
  ])
  if(!current())return
  const can=roles.role
+ if(['owner','manager','finance'].includes(can)){
+ const accounts=await read('finance',()=>take(query('accounts','id,label,amount,fixed,kind,due,competence,gz_settlements(amount)').order('created_at',{ascending:false}).limit(100)))
+ if(!current())return
+ const day=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo'}).format(new Date())
+ const request=()=>input('request','','hidden','value="'+crypto.randomUUID()+'"')
+ const kinds=[['fixed','Despesa fixa'],['variable','Despesa variável'],['mixed','Despesa mista'],['income','Receita adicional'],['capital','Aporte'],['withdraw','Retirada'],['transfer','Transferência interna']]
+ const lines=accounts.map(a=>({...a,paid:a.gz_settlements.reduce((v,x)=>v+x.amount,0)}))
+ const open=lines.filter(a=>a.amount>a.paid)
+ ui+=card('Nova conta',form('finance',request()+input('label','Descrição')+select('kind','Classificação',kinds)+amount('value','Valor em R$',.01)+input('fixed','Parte fixa se mista (R$)','number','min="0" step=".01"')+input('due','Vencimento','date','required value="'+day+'"')+input('competence','Competência','date','required value="'+day+'"'),'Registrar em aberto'))
+ ui+=card('Contas recentes','<small>Até 100 lançamentos. A baixa registra a movimentação de caixa.</small>'+lines.map(a=>'<p>'+esc(a.label)+' · '+esc(kinds.find(k=>k[0]===a.kind)?.[1])+' · '+esc(a.due)+'<br>'+cash(a.paid)+' de '+cash(a.amount)+(a.paid===a.amount?' · Liquidada':a.due<day?' · Vencida':' · Em aberto')+'</p>').join(''))
+ if(open.length)ui+=card('Registrar pagamento ou recebimento',form('settlement',request()+select('account','Conta e saldo',open.map(a=>[a.id+'|'+a.paid,a.label+' · '+a.due+' · '+cash(a.amount-a.paid)]))+amount('value','Valor da baixa em R$',.01)+input('day','Data da baixa','date','required value="'+day+'" max="'+day+'"'),'Confirmar baixa'))
+ }
  ui+=card('Empresa',form('switch',select('company','Unidade disponível',companies.map(x=>[x.id,x.name])).replace('value="'+companyId+'"','selected value="'+companyId+'"'),'Carregar')+'<p>Perfil · '+esc(can)+'</p>')
  if(can==='owner'){
  const benefits=await read('benefits',()=>take(query('benefits','name,kind,amount,expires').order('created_at',{ascending:false})))
@@ -234,6 +246,10 @@ async function perform(op,d,el){
  return
  case 'company':company=await rpc('create_company',{p_name:d.name,p_segment:d.segment,p_plan:d.plan});break
  case 'product':await rpc('create_product',{p_company:company,p_name:d.name,p_code:d.code,p_price:Math.round(d.price*100),p_cost:Math.round(d.cost*100),p_kind:d.kind,p_stock:Number(d.stock)});break
+ case 'finance':await rpc('add_account',{p_company:company,p_request:d.request,p_label:d.label,p_kind:d.kind,p_amount:Math.round(d.value*100),p_fixed:Math.round(d.fixed*100),p_due:d.due,p_competence:d.competence});break
+ case 'settlement':{
+ const [id,paid]=d.account.split('|')
+ await rpc('settle_account',{p_company:company,p_account:id,p_request:d.request,p_amount:Math.round(d.value*100),p_day:d.day,p_expected:Number(paid)});break}
  case 'quick':{
  const cents=Math.round(Number(d.value)*100)
  if(!confirm('Somar '+cash(cents)+' ao dia '+d.day.split('-').reverse().join('/')+' sem movimentar estoque?'))return

@@ -36,10 +36,10 @@ test('previsão usa histórico real e alerta deduplica em seis horas, repete cr�
   let m=monitorStorage({quota:p,history,now});assert.equal(m.events.length,2);
   const next=monitorStorage({quota:p,state:m.state,history,now:now+SIX_HOURS});assert.equal(next.events.length,0);
   const repeat=monitorStorage({quota:p,state:next.state,history,now:now+DAY});
-  assert.equal(repeat.events.filter(e=>e.key==='ocupacao-90').length,1);
+  assert.equal(repeat.events.filter(e=>e.key==='ocupacao-85').length,1);
   const failed=monitorStorage({failed:true,state:repeat.state,now:now+DAY+SIX_HOURS});
   assert.equal(failed.events[0].key,'monitoramento-falhou');
-  assert.ok(failed.state.active['ocupacao-90']);
+  assert.ok(failed.state.active['ocupacao-85']);
   const expansion=monitorStorage({quota:quota(13.5*GB,100*GB),history,state:failed.state,now:now+DAY+2*SIX_HOURS});
   assert.equal(Object.keys(expansion.state.active).length,0);
 });
@@ -107,7 +107,14 @@ test('job grava observação, estado e outbox; não duplica checagem no interval
  assert.equal(result.checked,false);
  result=await runStorageCheck({repository,drive,now:now+SIX_HOURS,recipient:'owner@example.test'});
  assert.equal(result.eventCount,0);
- assert.equal(saved.length,1);assert.equal(saved[0].key,'ocupacao-90');
+ assert.equal(saved.length,1);assert.equal(saved[0].key,'ocupacao-85');
  const failed=await runStorageCheck({repository,drive:{...drive,fetchImpl:async()=>{throw Error('unavailable')}},now:now+2*SIX_HOURS,recipient:'owner@example.test'});
  assert.equal(failed.providerAvailable,false);assert.equal(saved.at(-1).key,'monitoramento-falhou');
+});
+
+test('limiares configuráveis e ordenados',()=>{
+ const p=quota(10.5*GB);
+ assert.equal(monitorStorage({quota:p,now}).events[0].key,'ocupacao-70');
+ assert.equal(monitorStorage({quota:p,now,levels:[71,85,95]}).events.length,0);
+ assert.throws(()=>monitorStorage({quota:p,now,levels:[80,70,95]}));
 });
