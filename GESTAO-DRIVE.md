@@ -13,3 +13,6 @@ O arquivo docs/despesas.js usa as contas existentes de cada empresa. Testes de n
 Valores em centavos. Entrada e parcelas são lançamentos individuais. O principal operacional segue a data da compra e juros seguem cada vencimento. Investimentos e devolução de principal não reduzem o resultado. Pagamentos parciais cobrem primeiro os encargos. Transferências internas não alteram o saldo. O aplicativo usa os valores do acordo informado, sem simular taxas bancárias, depreciação ou descontos automaticamente.
 
 O cronograma tem até 600 ocorrências. A amortização reduz as últimas parcelas primeiro. A renegociação substitui apenas o saldo em aberto pelo novo acordo. Edições em série ignoram contas com pagamentos. Histórico de ajustes preservado no registro. O Drive mantém o limite configurado por empresa.
+
+## Vendas
+O Essencial permite cadastrar produtos e serviços em Vendas. A seleção de produto e a baixa no estoque são opcionais. A correção reverte a baixa antiga antes de aplicar a nova. O estorno desfaz apenas a baixa registrada. Turnos antigos são preservados sem condicionar novas vendas. Teste em testes/vendas.cjs.
