@@ -6,7 +6,7 @@ const Gasto=(()=>{
  const extra=['Materiais','Fornecedores','Veículo','Máquinas','Equipamentos','Imóvel','Empréstimo','Impostos','Taxas','Investimentos']
  const assert=(ok,msg)=>{if(!ok)throw Error(msg)}
  const real=n=>(n/100).toFixed(2).replace('.',',')
- const amount=(s,zero=false)=>{const n=posCents(s);assert(Number.isSafeInteger(n)&&n>=(zero?0:1)&&n<=1e12,'Confira os valores em reais, com até dois centavos decimais.');return n}
+ const amount=(s,zero=false)=>{const n=posCents(s);assert(Number.isSafeInteger(n)&&n>=(zero?0:1)&&n<=1e12,'Confira os valores em reais, com até duas casas decimais.');return n}
  const count=(v,min=1,max=600)=>{const n=Number(v);assert(Number.isInteger(n)&&n>=min&&n<=max,'Informe uma quantidade inteira entre '+min+' e '+max+'.');return n}
  const day=(v,past=false)=>{assert(validSaleDate(v)&&(!past||v<=today()),past?'Informe uma data de pagamento até hoje.':'Confira as datas.');return v}
  const split=(n,i,total)=>Math.floor(n/total)+(i<n%total?1:0)
@@ -114,7 +114,7 @@ const Gasto=(()=>{
    'Salvar despesa',f=>{
     const {rows}=build(f),keys=new Set(activeAccounts().filter(x=>!x.income).map(x=>JSON.stringify([x.day,x.name,x.value,x.vendor||''])))
     assert(!rows.some(x=>keys.has(JSON.stringify([x.day,x.name,x.value,x.vendor]))),'Já existe um lançamento igual. Confira data, descrição e fornecedor.')
-    financeFilter=0;cursor=0;search='';commit(rows,rows.length===1?'Despesa registrada':rows.length+' lançamentos registrados')
+    financeFilter=0;cursor=0;search='';commit(rows.concat(db.accounts),rows.length===1?'Despesa registrada':rows.length+' lançamentos registrados')
    })
   const c=el.elements;let auto=!prev,autoCat=!prev,payDate=true
   function update(e){
