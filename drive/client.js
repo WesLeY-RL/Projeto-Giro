@@ -65,8 +65,9 @@ async function readDrive(){
  if(loaded&&!idle())return statusDrive('Atualização adiada até concluir a edição ou pedido.');
  checking=true;
  try{
-  const r=cloud?await remote('read',version):await localRead();
-  if(dirty||saving||(loaded&&!idle()))return;
+  const before=version;
+  const r=cloud?await remote('read',before):await localRead();
+  if(before!==version||dirty||saving||(loaded&&!idle()))return;
   if(r.same||r.version===version)return confirmed();
   const obj=decode(r.raw);
   db=obj.data||blank();revision=obj.revision;version=r.version;baseline=JSON.stringify(db);loaded=true;
