@@ -1,6 +1,8 @@
-# GiroZelo individual
-O GitHub Pages inicia em docs/drive.html por meio de docs/index.html. A página de gestão é autônoma e contém estilos e scripts próprios. Não a sobrescreva com o gerador da versão anterior. Atualize a versão do cache em docs/sw.js a cada publicação. O manifesto usa a mesma página inicial.
+# GiroZelo • acesso central
+O GitHub Pages serve docs/drive.html por meio de docs/index.html. Atualize a versão do cache em docs/sw.js a cada publicação. O gerador antigo de uso individual não deve sobrescrever esta página.
 
-Use Chrome ou Edge no computador. Crie um arquivo JSON em pasta privada sincronizada ou abra o existente. Novos arquivos começam com layout Business, módulos locais habilitados e nenhum lançamento. O layout não constitui assinatura paga. A configuração preserva os registros. Antes de trocar de computador, confira a sincronização no Drive. Evite edição simultânea e mantenha cópias privadas. O limite por arquivo é 4 MB.
+O Firebase Authentication usa Google ou e-mail verificado com senha. A sessão fica em memória. O navegador envia um token de identidade no corpo de cada chamada ao Apps Script privado. O servidor valida a identidade, exige o provedor Google para o proprietário e determina a pasta pelo identificador autenticado. Nunca publique o arquivo do servidor ou IDs de pastas no Pages.
 
-Acesso individual pelo seletor de arquivos. A equipe é um cadastro local, sem credenciais individuais. A conferência de terminais é manual e a análise usa regras locais. Sem Supabase, cobrança ou acesso à conta do proprietário pelo site.
+Cada empresa tem um titular e arquivos de vendas, financeiro, estoque, cadastros, operação e configurações. O teto inicial é 4 MB por empresa. O controle de versão evita gravar sobre uma revisão diferente. Após conflito, exporte uma cópia privada e confira os registros antes de reaplicar. Não há migração automática dos arquivos locais anteriores.
+
+O painel de administração consulta o armazenamento ao abrir ou atualizar e exibe avisos em 70%, 85% e 95%. A partir de 95%, novos cadastros de empresa ficam suspensos. Bloqueios valem nas requisições ao servidor. Os backups são manuais e ficam no mesmo Drive. O histórico apresenta até 300 atividades. Cupons registram dias gratuitos. A escolha de plano é livre e não inicia faturamento. A equipe é um cadastro, sem login de funcionários nesta etapa. A conferência de maquininhas é manual e as análises usam regras locais.
