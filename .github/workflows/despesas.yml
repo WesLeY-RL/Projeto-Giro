@@ -1,0 +1,16 @@
+name: Despesas
+on:
+  push:
+    branches: [validacao/despesas-giro]
+permissions:
+  contents: read
+jobs:
+  despesas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.56.1
+      - run: CHROME_PATH="$(command -v google-chrome)" node testes/despesas.cjs

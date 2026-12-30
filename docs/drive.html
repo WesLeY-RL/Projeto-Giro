@@ -285,6 +285,21 @@ dialog:has(.importer){width:min(840px,95vw);scroll-padding-bottom:90px}
 }
 
 #driveBar{position:fixed;bottom:0;right:0;left:0;z-index:150;background:#092435;color:white;padding:7px 12px;display:flex;align-items:center;justify-content:center;gap:10px;font-size:13px}#driveBar button{font-size:12px;min-height:30px;padding:4px 9px;color:#092435;background:white}#driveBar [hidden],#connectDrive[hidden]{display:none}#connectDrive{margin:10vh auto;width:min(92%,540px);padding:30px}#connectDrive button{margin:6px 0;width:100%}.shell main{padding-bottom:160px}#root .bottom{bottom:68px}#toast{bottom:140px}@media print{#driveBar{display:none}}
+#gzExpense h3{border-top:1px solid var(--edge);padding-top:14px;margin:4px 0;font-size:16px}
+#gzExpense h3 span{display:inline-grid;place-items:center;border-radius:50%;width:25px;height:25px;background:var(--soft);color:var(--a)}
+.exPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.exPair>*{min-width:0;width:100%}
+.exPair input,.exPair select,#gzExpense input,#gzExpense select{min-width:0;max-width:100%}
+.exDates{max-height:230px;overflow:auto}
+#gzFinance{display:grid;gap:16px;min-width:0}
+#gzFinance>*{min-width:0}
+#gzRows .scroll{max-height:600px}
+#gzRows td:first-child{max-width:260px;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:600px){.exPair{grid-template-columns:1fr}#gzExpense input,#gzExpense select{font-size:16px}
+#gzRows table,#gzRows tbody,#gzRows tr{display:block;width:100%;min-width:0}
+#gzRows thead{display:none}#gzRows tr{border-bottom:1px solid var(--edge);padding:8px 0}
+#gzRows td{display:inline-block;border:0;padding:4px 6px;text-align:left;white-space:normal}
+#gzRows td:first-child,#gzRows td:last-child{display:block;max-width:none;font-weight:600}}
 </style><style>
 #gate{min-height:100svh;display:grid;grid-template-columns:1.1fr 1fr;background:white;color:#102b3b}
 #gate[hidden],#driveBar[hidden],#gate [hidden]{display:none}
@@ -345,7 +360,7 @@ function notify(s){$('toast').textContent=s;clearTimeout(timer);timer=setTimeout
 function show(t,html){modal.innerHTML='<div class="between"><h2>'+t+'</h2>'+ib(18,'modal.close()','Fechar')+'</div>'+html;if(!modal.open)modal.showModal()}
 function field(t,n,v='',type='text',attrs='required'){return '<label>'+t+'<input name="'+n+'" type="'+type+'" value="'+esc(v)+'" '+attrs+'></label>'}
 const select=(t,n,a,i=0)=>'<label>'+t+'<select name="'+n+'">'+opts(a,i)+'</select></label>',num=(t,n,v,min=0,step='.01')=>field(t,n,v,'number','required min="'+min+'" step="'+step+'" max="10000000"'),check=(t,n,b)=>'<label class="check"><input type="checkbox" name="'+n+'" '+(b?'checked':'')+'>'+esc(t)+'</label>',cash=x=>Math.round(Number(x)*100);
-function form(t,x,save,label='Salvar'){show(t,'<form class="stack">'+x+'<small id="err" class="bad"></small><button class="primary">'+label+'</button></form>');let f=modal.querySelector('form');f.onsubmit=e=>{e.preventDefault();let err=save(Object.fromEntries(new FormData(f)));if(err){$('err').textContent=err;return}modal.close();render();notify('Confira o estado da gravação')}}
+function form(t,x,save,label='Salvar',redraw=render){show(t,'<form class="stack">'+x+'<small id="err" class="bad"></small><button class="primary">'+label+'</button></form>');let f=modal.querySelector('form');f.onsubmit=e=>{e.preventDefault();let err=save(Object.fromEntries(new FormData(f)));if(err){$('err').textContent=err;return}modal.close();redraw();notify('Confira o estado da gravação')}}
 const mm=matchMedia('(prefers-color-scheme: dark)'),small=matchMedia('(max-width:1140px)');mm.onchange=()=>render();small.onchange=()=>{menu=false;render()};
 // O plano define o painel. O segmento e o perfil continuam filtrando módulos.
 const tiers=[
@@ -378,7 +393,7 @@ function toggleMenu(){if(small.matches)menu=!menu;else compact=!compact;render()
 function render(){if(!loaded)return;if(db.plan!==3||db.role!==0)editing=false;if(page!==20&&!allowed(page))page=db.role===5?14:0;changed();
 let dark=db.theme===1||db.theme===2&&mm.matches;document.body.className=tier().style+(dark?' dark':'')+(compact&&!small.matches?' compact':'');document.body.style.setProperty('--a',db.accent?(dark?'#9cb5ff':'#3153ac'):'');
 let role=roles[db.role],a=allowed;
-root.innerHTML=nav()+'<div class="shell"><header><div class="row">'+ib(13,'toggleMenu()','Menu')+'<span class="mobileName">GiroZelo</span><div class="row company">'+(db.logo?'<img width="32" height="32" src="'+esc(db.logo)+'">':'<span class="tile">'+icon(6)+'</span>')+'<div><b>'+esc(db.store)+'</b><br><small>'+segments[db.seg]+' · '+plans[db.plan]+'</small></div></div></div><div class="row">'+planPicker()+ib(15,'db.theme=(db.theme+1)%3;render();notify([\'Tema claro\',\'Tema escuro\',\'Tema automático\'][db.theme])','Alternar tema')+(a(2)?ib(22,'alerts()','Alertas'):'')+'<button title="Minha empresa" class="profile bare" onclick="who()"><span class="avatar">'+('ME')+'</span><span>'+('Proprietário')+'<br><small>'+role+'</small></span></button></div></header><main>'+view()+'<div class="row wrap"><small>Atualizado às '+new Date().toLocaleTimeString('pt-BR')+'</small>'+btn('Atualizar','manualRefresh()','link')+'</div><p class="hint">Confira a gravação no Drive antes de sair.</p></main><div class="bottom">'+[0,1,2,3,10,14].filter(a).slice(0,4).map(i=>btn(i?names[i]:'Início','go('+i+')','bare',ic[i])).join('')+btn('Menu','toggleMenu()','bare',13)+'</div></div>'}
+root.innerHTML=nav()+'<div class="shell"><header><div class="row">'+ib(13,'toggleMenu()','Menu')+'<span class="mobileName">GiroZelo</span><div class="row company">'+(db.logo?'<img width="32" height="32" src="'+esc(db.logo)+'">':'<span class="tile">'+icon(6)+'</span>')+'<div><b>'+esc(db.store)+'</b><br><small>'+segments[db.seg]+' · '+plans[db.plan]+'</small></div></div></div><div class="row">'+planPicker()+ib(15,'db.theme=(db.theme+1)%3;render();notify([\'Tema claro\',\'Tema escuro\',\'Tema automático\'][db.theme])','Alternar tema')+(a(2)?ib(22,'alerts()','Alertas'):'')+'<button title="Minha empresa" class="profile bare" onclick="who()"><span class="avatar">'+('ME')+'</span><span>'+('Proprietário')+'<br><small>'+role+'</small></span></button></div></header><main>'+view()+'<div class="row wrap"><small id="gzUpdated">Atualizado às '+new Date().toLocaleTimeString('pt-BR')+'</small>'+btn('Atualizar','manualRefresh()','link')+'</div><p class="hint">Confira a gravação no Drive antes de sair.</p></main><div class="bottom">'+[0,1,2,3,10,14].filter(a).slice(0,4).map(i=>btn(i?names[i]:'Início','go('+i+')','bare',ic[i])).join('')+btn('Menu','toggleMenu()','bare',13)+'</div></div>'}
 function sales(){return db.sales.filter(s=>!s.cancel&&(db.role!==1||s.seller==='Ana'))}
 let endOffset=0,rangeChoice='30',financeFilter=0;
 const gapDays=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/86400000);
@@ -401,11 +416,12 @@ const categories=[...new Set([...fixedNames,...variableNames])];
 const activeAccounts=()=>db.accounts.filter(x=>!x.cancel);
 const payments=x=>x.payments??(x.done?[{day:x.paidDay||x.day,value:x.value}]:[]);
 const applied=x=>sum(payments(x),p=>p.value);
-const business=x=>!x.stockPurchase&&!['withdraw','capital','transfer','distribution','included'].includes(x.kind);
-function fixedPart(x){return x.kind==='mixed'?x.fixed:x.kind==='fixed'||(!x.kind&&fixedNames.includes(x.name))?x.value:0}
+const business=x=>!x.stockPurchase&&!['investment','debt','interest'].includes(x.kind)&&!['withdraw','capital','transfer','distribution','included'].includes(x.kind);
+function fixedPart(x){return x.kind==='mixed'?x.fixed:x.kind==='fixed'||(!x.kind&&fixedNames.includes(x.name))?Gasto.principal(x):0}
 function stats(end=0,n=days,offset=endOffset){
  const from=today(1-n-end-offset),to=today(-end-offset),inside=d=>d>=from&&d<=to;
  const all=sales(),s=all.filter(x=>inside(x.day)),gross=sum(s,x=>x.value),cost=sum(s,x=>x.cost);
+ let interest=0,invested=0,amortized=0,paidInterest=0;
  let received=0,inc=0,expense=0,fixed=0,variable=0,other=0,planned=0,actual=0,taxes=0,deductions=0;
  const groups=new Map(),byDay=new Map();
  for(const x of all){
@@ -415,24 +431,35 @@ function stats(end=0,n=days,offset=endOffset){
  }
  for(const x of activeAccounts()){
   if(x.kind==='transfer')continue;
-  for(const p of payments(x))if(inside(p.day)){if(x.income)inc+=p.value;else expense+=p.value}
+  let fee=x.kind==='interest'?x.value:x.fee||0
+  if(inside(x.day))interest+=fee
+  for(const p of payments(x)){
+   const j=Math.min(fee,p.value);fee-=j
+   if(!inside(p.day))continue
+   if(x.income)inc+=p.value
+   else{
+    expense+=p.value;paidInterest+=j
+    if(x.kind==='investment')invested+=p.value-j
+    if(x.kind==='debt'||x.totalParts&&x.part!==0)amortized+=p.value-j
+   }
+  }
   if(!inside(x.competence||x.day)||!business(x))continue;
   if(x.income){other+=x.value;continue}
-  const f=fixedPart(x),cat=x.category||x.name;
-  fixed+=f;variable+=x.value-f;planned+=x.expected??x.value;actual+=applied(x);
-  if(cat==='Impostos sobre vendas')taxes+=x.value-f;
-  if(['Descontos','Devoluções'].includes(cat))deductions+=x.value-f;
-  groups.set(cat,(groups.get(cat)||0)+x.value)
+  const v=Gasto.principal(x),f=fixedPart(x),cat=x.category||x.name;
+  fixed+=f;variable+=v-f;planned+=x.expected??v;actual+=Math.max(0,applied(x)-(x.fee||0));
+  if(cat==='Impostos sobre vendas')taxes+=v-f;
+  if(['Descontos','Devoluções'].includes(cat))deductions+=v-f;
+  groups.set(cat,(groups.get(cat)||0)+v)
  }
  for(const x of s)byDay.set(x.day,(byDay.get(x.day)||0)+x.value);
  const points=Array.from({length:n},(_,i)=>byDay.get(today(i+1-n-end-offset))||0);
- const operating=fixed+variable,contribution=gross-cost-variable,profit=contribution-fixed+other;
- return {s,count:sum(s,x=>x.count||1),missing:s.some(x=>x.costMissing),gross,profit,operating,expense,received,inc,other,fixed,variable,contribution,cost,planned,actual,taxes,deductions,groups,points,balance:received+inc-expense,pending:sum(debt().filter(x=>x.income&&inside(x.day)),x=>x.value)}
+ const operating=fixed+variable,contribution=gross-cost-variable,profit=contribution-fixed+other-interest;
+ return {s,interest,invested,amortized,paidInterest,count:sum(s,x=>x.count||1),missing:s.some(x=>x.costMissing),gross,profit,operating,expense,received,inc,other,fixed,variable,contribution,cost,planned,actual,taxes,deductions,groups,points,balance:received+inc-expense,pending:sum(debt().filter(x=>x.income&&inside(x.day)),x=>x.value)}
 }
 function costBase(){
  const s=stats(0,+today().slice(-2),0);
  const future=activeAccounts().filter(x=>business(x)&&!x.income&&(x.competence||x.day)>today()&&(x.competence||x.day).slice(0,7)===today().slice(0,7));
- return {gross:s.gross,fixed:s.fixed+sum(future,fixedPart),variable:s.variable+s.cost+sum(future,x=>x.value-fixedPart(x))}
+ return {gross:s.gross,fixed:s.fixed+sum(future,fixedPart),variable:s.variable+s.cost+sum(future,x=>Gasto.principal(x)-fixedPart(x))}
 }
 const debt=()=>activeAccounts().filter(x=>x.kind!=='transfer'&&!x.done).map(x=>({...x,value:x.value-applied(x)})).concat(sales().filter(saleDue).map(x=>({...x,value:saleDue(x),income:true,day:x.due}))),low=()=>db.products.filter(x=>!x.inactive&&!x.service&&x.stock<=(x.minimum??5)),available=()=>db.opening+sum(sales(),salePaid)+sum(activeAccounts(),x=>x.kind==='transfer'?0:applied(x)*(x.income?1:-1)),project=()=>available()+sum(debt().filter(x=>x.day<=today(30)),x=>x.income?x.value:-x.value);
 const cycles=['Uma vez','Diária','Semanal','Mensal','Trimestral','Semestral','Anual','Intervalo em dias'];
@@ -443,6 +470,7 @@ function dueDate(base,cycle,i,interval){
  return d.toISOString().slice(0,10)
 }
 function account(income){
+ if(!income)return Gasto.open();
  if(!allowed(2))return;
  const types=income?['Receita adicional','Aporte do proprietário','Transferência interna']:['Fixa','Variável','Mista','Retirada pessoal','Distribuição de lucros','Transferência interna','Custo já incluído na venda'];
  form(income?'Novo recebimento':'Nova despesa',field('Descrição','name','','text','required maxlength="100"')+num('Valor por lançamento (R$)','v','',.01)+select('Classificação','kind',types)+
@@ -470,30 +498,24 @@ function settle(i,isSale){
  render()
 }
 function recordPayment(x,value,day){
- if(!allowed(2)||x.linkedSale||x.done||x.cancel||!Number.isSafeInteger(value)||value<=0||value>x.value-applied(x)||day>today())return 'Confira o valor restante e a data.';
+ if(!allowed(2)||x.linkedSale||x.done||x.cancel||!validSaleDate(day)||!Number.isSafeInteger(value)||value<=0||value>x.value-applied(x)||day>today())return 'Confira o valor restante e a data.';
  (x.payments??=[]).push({value,day});x.done=applied(x)===x.value
 }
 function payAccount(i){
  const x=db.accounts[i],before=applied(x);
- form(x.income?'Registrar recebimento':'Registrar pagamento',num('Valor em reais','amount',(x.value-before)/100,.01)+field('Data efetiva','day',today(),'date','required max="'+today()+'"'),f=>db.accounts[i]!==x||before!==applied(x)?'A conta mudou. Reabra o lançamento.':recordPayment(x,posCents(f.amount),f.day))
+ form(x.income?'Registrar recebimento':'Registrar pagamento',num('Valor em reais','amount',(x.value-before)/100,.01)+field('Data efetiva','day',today(),'date','required max="'+today()+'"'),f=>db.accounts[i]!==x||before!==applied(x)?'A conta mudou. Reabra o lançamento.':recordPayment(x,posCents(f.amount),f.day),'Salvar',Gasto.refresh)
 }
 function cancelAccount(i){
  const x=db.accounts[i];if(!allowed(2)||!x||x.cancel||x.stockPurchase||x.linkedSale||applied(x))return;
- if(confirm('Cancelar somente este lançamento em aberto?')){x.cancel=true;x.canceledAt=new Date().toISOString();render()}
+ if(confirm('Cancelar somente este lançamento em aberto?')){x.cancel=true;x.canceledAt=new Date().toISOString();Gasto.refresh()}
 }
-function finance(){
- const s=stats(),base=costBase(),open=debt(),filters=['Todos','A pagar','A receber','Fixas','Variáveis','Vencidas','Liquidadas'];
- const rows=db.accounts.flatMap((x,i)=>{
- if(x.cancel)return [];
- const paid=applied(x),late=!x.done&&x.day<today();
- if(![true,!x.done&&!x.income,!x.done&&x.income,business(x)&&!x.income&&fixedPart(x)>0,business(x)&&!x.income&&fixedPart(x)<x.value,late,x.done][financeFilter])return [];
- return [[esc(x.name)+(x.unit?' · '+esc(x.unit):'')+'<br><small>'+esc(x.category||'')+'</small>',date(x.day),x.income?'Entrada':'Saída',money(x.value),x.done?tag(x.income?'Recebido':'Pago'):tag((paid?'Parcial · ':'')+(late?'Vencido':'Em aberto')+' · '+money(x.value-paid),'warn')+btn('Liquidar','payAccount('+i+')','link')+(!paid&&!x.stockPurchase&&!x.linkedSale?btn('Cancelar','cancelAccount('+i+')','link'):'')]]
- });
- for(const x of sales().filter(x=>salePart(x,3)>0))if([true,false,!x.paid,false,false,!x.paid&&x.due<today(),x.paid][financeFilter])rows.push([esc(x.client),date(x.due),'Entrada',money(salePart(x,3)),x.paid?tag('Recebido'):btn('Liquidar','settle('+db.sales.indexOf(x)+',true)')]);
+function finance(){Gasto.reset();return '<div id="gzFinance">'+financeBody()+'</div>'}
+function financeBody(){
+ const s=stats(),base=costBase(),open=debt()
  return metrics([['Saldo atual',money(available()),'Inclui saldo inicial',2],['Recebimentos',money(s.received+s.inc),'No período',16],['Saídas',money(s.expense),'No período',7],['Saldo projetado',money(project()),'Em 30 dias',17]])+
  '<div class="grid">'+card('Gastos do período',line('Fixos',money(s.fixed))+line('Variáveis',money(s.variable))+line('Previsto',money(s.planned))+line('Liquidado dessas contas',money(s.actual))+'<details><summary>Participação por categoria</summary>'+[...s.groups].map(([k,v])=>line(esc(k),money(v)+' · '+pct(v/(s.operating||1)))).join('')+'</details>')+
  card('Compromissos',line('A pagar',money(sum(open.filter(x=>!x.income),x=>x.value)))+line('A receber',money(sum(open.filter(x=>x.income),x=>x.value)))+line('Fixos deste mês',money(base.fixed))+line('Projeção anual dos fixos',money(base.fixed*12))+'<small>Projeção se o mês atual se repetir por 12 meses.</small>')+'</div><div id="costAnchor"></div>'+costPanel()+
- card('Contas e vendas a prazo','<select aria-label="Filtrar contas" onchange="financeFilter=+this.value;render()">'+opts(filters,financeFilter)+'</select>'+table(['Lançamento','Vencimento','Tipo','Valor','Situação'],rows)+'<small>Contas de todas as datas. O resultado segue a competência e o caixa segue o pagamento.</small>')
+ Gasto.listPanel()+Gasto.summary(s,open)
 }
 function plot(a,b=[],color='var(--a)',mini=false){let max=Math.max(100,...a,...b)*1.1,W=mini?100:600,H=mini?35:221,L=mini?0:56,T=mini?1:12,R=W-(mini?0:21),B=H-(mini?1:31),x=i=>L+i*(R-L)/Math.max(1,a.length-1),y=v=>B-v*(B-T)/max,path=q=>q.map((v,i)=>(i?'L':'M')+x(i)+','+y(v)).join(' '),id='g'+uid(),step=Math.max(1,Math.ceil((a.length-1)/6));
 return '<svg aria-label="Vendas diárias" class="'+(mini?'spark':'plot')+'" viewBox="0 0 '+W+' '+H+'"><defs><linearGradient id="'+id+'" x2="0" y2="1"><stop stop-color="'+color+'" stop-opacity=".24"/><stop offset="100%" stop-color="'+color+'" stop-opacity=".01"/></linearGradient></defs>'+(mini?'':[0,1,2,3,4].map(i=>'<path stroke="var(--edge)" stroke-dasharray="4 4" d="M'+L+' '+y(max*i/4)+'H'+R+'"/><text font-size="12" fill="var(--mut)" y="'+(y(max*i/4)+4)+'" x="0">'+Math.round(max*i/400).toLocaleString('pt-BR')+'</text>').join(''))+'<path d="'+path(a)+' L'+R+','+B+' H'+L+'Z" fill="url(#'+id+')"/>'+(b.length?'<path d="'+path(b)+'" fill="none" stroke="#9dafbd" stroke-width="2" stroke-dasharray="5 5"/>':'')+'<path stroke-linejoin="round" d="'+path(a)+'" stroke="'+color+'" stroke-width="'+(mini?2:3)+'" fill="none"/>'+(mini?'':a.map((v,i)=>'<circle cx="'+x(i)+'" cy="'+y(v)+'" r="'+(i===a.length-1?5:3)+'" fill="'+color+'"><title>'+date(today(i+1-days-endOffset))+' · '+money(v)+'</title></circle>'+((i%step===0&&i<a.length-step/2-1)||i===a.length-1?'<text x="'+x(i)+'" y="'+(H-7)+'" fill="var(--mut)" font-size="12" text-anchor="middle">'+date(today(i+1-days-endOffset))+'</text>':'')).join(''))+'</svg>'}
@@ -534,7 +556,7 @@ function permissions(){form('Perfil personalizado',names.map((n,i)=>i>0&&i<11?ch
 function terminal(){form('Cadastrar terminal para conferência manual',field('Operadora e identificação','name')+num('Taxa (%)','rate',2.5),f=>{if(db.terminals.length>=term[db.plan])return 'Limite do plano atingido.';if(+f.rate>100)return 'Taxa inválida.';db.terminals.push(f)})}
 function reconcile(){if(!db.terminals.length)return notify('Cadastre um terminal para conferência manual.');let cards=stats().s.filter(x=>salePart(x,1)>0&&!db.fees.some(f=>f.id===x.id));if(!cards.length)return notify('Sem venda pendente no período');form('Conferir linha do extrato',select('Terminal','t',db.terminals.map(t=>t.name))+select('Venda','s',cards.map(x=>date(x.day)+' · '+x.name+' · '+money(salePart(x,1))))+num('Taxa cobrada (R$)','fee',0)+num('Depósito (R$)','deposit',0),f=>{let x=cards[f.s],t=db.terminals[f.t];db.fees.unshift({id:x.id,name:t.name,value:salePart(x,1),delta:cash(f.deposit)+cash(f.fee)-salePart(x,1),fee:cash(f.fee),expected:Math.round(t.rate*salePart(x,1)/100)})})}
 function machines(){return card('Terminais • '+db.terminals.length+' de '+term[db.plan],db.terminals.map(t=>line(esc(t.name),t.rate+'%')).join('')+'<p class="sub">Conferência manual de extrato. Nenhuma cobrança é enviada à operadora.</p>')+card('Conciliação',table(['Terminal','Venda','Taxa real','Taxa prevista','Diferença no repasse'],db.fees.map(x=>[esc(x.name),money(x.value),money(x.fee),money(x.expected),money(x.delta)])))}
-function report(){let s=stats();return '<div class="grid">'+card('Resultado simplificado',line('Vendas antes dos descontos',money(s.gross+sum(s.s,x=>x.discount||0)))+line('Descontos e devoluções',money(s.deductions+sum(s.s,x=>x.discount||0)))+line('Impostos sobre vendas',money(s.taxes))+line('Receita líquida',money(s.gross-s.taxes-s.deductions))+line('Custo dos itens',money(s.cost))+line('Outros gastos variáveis',money(s.variable-s.taxes-s.deductions))+line('Margem de contribuição',money(s.contribution))+line('Gastos fixos',money(s.fixed))+line('Resultado operacional',money(s.contribution-s.fixed))+line('Outras receitas',money(s.other))+line('Resultado estimado',money(s.profit))+(s.missing?'<small>Há vendas sem custo informado. O resultado pode estar acima do real.</small>':'')+line('Ticket médio',money(s.gross/(s.count||1))))+widget(1,s)+ '</div>'+card('Vendas diárias',plot(s.points))}
+function report(){let s=stats();return '<div class="grid">'+card('Resultado simplificado',line('Vendas antes dos descontos',money(s.gross+sum(s.s,x=>x.discount||0)))+line('Descontos e devoluções',money(s.deductions+sum(s.s,x=>x.discount||0)))+line('Impostos sobre vendas',money(s.taxes))+line('Receita líquida',money(s.gross-s.taxes-s.deductions))+line('Custo dos itens',money(s.cost))+line('Outros gastos variáveis',money(s.variable-s.taxes-s.deductions))+line('Margem de contribuição',money(s.contribution))+line('Gastos fixos',money(s.fixed))+line('Resultado operacional',money(s.contribution-s.fixed))+line('Outras receitas',money(s.other))+line('Juros e encargos financeiros',money(s.interest))+line('Resultado estimado',money(s.profit))+(s.missing?'<small>Há vendas sem custo informado. O resultado pode estar acima do real.</small>':'')+line('Ticket médio',money(s.gross/(s.count||1))))+widget(1,s)+ '</div>'+card('Vendas diárias',plot(s.points))}
 function exportReport(){download('data;valor;pagamento\n'+stats().s.map(x=>x.day+';'+(x.value/100).toFixed(2).replace('.',',')+';'+saleLabel(x)).join('\n'),'vendas.csv')}
 function goal(){form('Planejamento',num('Meta de vendas do mês','v',db.goal/100,1)+(db.plan>=2?num('Comissão (%)','c',db.comm):''),f=>{if(+f.c>100)return 'Revise a comissão.';db.goal=cash(f.v);if(f.c!==undefined)db.comm=+f.c})}
 function plan(){return card('Meta de vendas mensais',bar(month()/db.goal)+line('Realizado',money(month()))+line('Falta vender',money(Math.max(0,db.goal-month())))+line('Previsão de saldo em 30 dias',money(project())))+(db.plan===0?'':card('Simular contratação','<p class="sub">Custo mensal total informado, com receitas constantes. Simulação sem alterações no caixa.</p><div class="row wrap block"><input aria-label="Custo mensal" type="number" min="0" id="hire" value="2000" oninput="simulate()">'+btn('Calcular','simulate()')+'</div><div id="sim"></div>'))}
@@ -1695,4 +1717,4 @@ function panel(r){
 }
 
 if(location.protocol==='https:'&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>notify('Cache indisponível'))
-</script><script defer src="https://www.gstatic.com/firebasejs/11.10.0/firebase-app-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/11.10.0/firebase-auth-compat.js"></script></html>
+</script><script src="./despesas.js?v=1"></script><script defer src="https://www.gstatic.com/firebasejs/11.10.0/firebase-app-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/11.10.0/firebase-auth-compat.js"></script></html>
