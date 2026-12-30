@@ -382,7 +382,7 @@ function switchPlan(n){
  notify(plans[n]+' · '+tier().label+' · Layout atualizado');
 }
 function widthFor(i){return (tier().widths||db.sizes)[i]}
-function allowed(i){if(db.role===5)return i===14;if(i===14)return false;if(i===0)return true;if((i===4&&db.plan<2)||(i===3&&db.plan===0)||(i===10&&(!db.features||db.plan===0))||(i===11&&db.plan===0)||(i===6&&db.plan===0))return false;if(!db.enabled[i]&&i!==12)return false;return [null,[1,5,13],[2,7,8,9],[3,4,6],db.custom][db.role]?.includes(i)??true}
+function allowed(i){if(db.role===5)return i===14;if(i===14)return false;if(i===0)return true;if((i===4&&db.plan<2)||(i===10&&(!db.features||db.plan===0))||(i===11&&db.plan===0)||(i===6&&db.plan===0))return false;if(!db.enabled[i]&&i!==12)return false;return [null,[1,5,13],[2,7,8,9],[3,4,6],db.custom][db.role]?.includes(i)??true}
 function go(i){if(i===20||i===14)return;menu=false;editing=false;page=i;render();scrollTo(0,0)}
 function who(){go(12)}
 function nav(){let item=i=>'<div class="group '+(page===i?'active':'')+'"><button class="bare" title="'+names[i]+'" onclick="go('+i+')">'+icon(ic[i])+'<span>'+names[i]+'</span></button>'+(i&&i!==14?btn(db.fav.includes(i)?'★':'☆','favorite('+i+')','bare star '+(db.fav.includes(i)?'yes':'')):'')+'</div>';
@@ -535,7 +535,7 @@ function toggleWidget(i){db.widgets=db.widgets.includes(i)?db.widgets.filter(n=>
 function move(i,j){if(i==null)return;let a=db.widgets,x=a.indexOf(i),y=j<0?Math.max(0,x-1):a.indexOf(j);if(x>=0&&y>=0)a.splice(y,0,a.splice(x,1)[0]);db.arranged=true;drag=null;render()}
 const title=(name,sub,actions='')=>'<div class="between title"><div><h1>'+name+'</h1><p class="sub">'+sub+'</p></div><div class="row wrap">'+actions+'</div></div>',primary=(s,a)=>btn(s,a,'primary',14);
 function driveAccess(){return ''}
-function home(){let s=stats(),b=stats(days),sale=allowed(1)?primary('Registrar venda','quickSale()')+btn('Resumo do dia','dailySummary()')+btn(db.shift?'Ir ao caixa':'Vendas','go(1)'):'',edit=db.role===0&&db.plan===3,admin=db.role===0,widgets=(tier().blocks||db.widgets).filter(i=>[8,8,1,10,3,9].map(allowed)[i]),delta=k=>b[k]?(s[k]>=b[k]?'↑ ':'↓ ')+pct(Math.abs(s[k]/b[k]-1))+' vs. anterior':'Sem base',intro=driveAccess()+title(admin?'Visão geral':roles[db.role],admin?tier().label+' · '+tier().summary:'Painel · '+esc(db.store),period()+(edit?ib(19,'editing=!editing;render()','Personalizar painel'):'')+impBtn()+sale);
+function home(){let s=stats(),b=stats(days),sale=allowed(1)?primary('Registrar venda','quickSale()')+btn('Resumo do dia','dailySummary()')+btn('Vendas','go(1)'):'',edit=db.role===0&&db.plan===3,admin=db.role===0,widgets=(tier().blocks||db.widgets).filter(i=>[8,8,1,10,3,9].map(allowed)[i]),delta=k=>b[k]?(s[k]>=b[k]?'↑ ':'↓ ')+pct(Math.abs(s[k]/b[k]-1))+' vs. anterior':'Sem base',intro=driveAccess()+title(admin?'Visão geral':roles[db.role],admin?tier().label+' · '+tier().summary:'Painel · '+esc(db.store),period()+(edit?ib(19,'editing=!editing;render()','Personalizar painel'):'')+impBtn()+sale);
 if(db.role===3)return intro+(allowed(3)?inventory():card("Estoque indisponível","Confira o plano e os módulos da loja."));
 if(db.role===4)return intro+'<div class="grid">'+db.custom.filter(allowed).map(i=>btn(names[i],'go('+i+')','',ic[i])).join('')+'</div>';
 if(db.role===1)return intro+metrics([['Minhas vendas',money(s.gross),s.count+' vendas',1],...(db.plan>=2?[['Comissão',money(Math.round(s.gross*db.comm/100)),db.comm+'%',16]]:[])])+card('Meus lançamentos',salesTable(s.s));
@@ -547,7 +547,7 @@ const total=()=>sum(cart,([j,q])=>db.products[j].price*q),detail=()=>cart.map(([
 function quote(){if(!cart.length)return notify('Selecione um item');db.orders.push({items:structuredClone(cart),name:detail()});cart=[];render()}
 function loadOrder(i){if(cart.length)return notify('Conclua o pedido atual primeiro');cart=db.orders[i].items;db.orders.splice(i,1);render()}
 function inventory(){return operationPanel()+card('Produtos e serviços','<div class="row wrap block">'+primary('Cadastrar','product()')+impBtn(3)+'</div>'+table(['Item','Detalhe','Custo','Preço','Saldo','Ação'],db.products.flatMap((p,i)=>p.inactive?[]:[[esc(p.name),esc(p.detail),money(p.cost),money(p.price),p.service?'Serviço':tag(p.stock+' un.',p.stock<=(p.minimum??5)?'warn':''),btn('Ajustar','product('+i+')','link')+btn('Desativar','toggleItem('+i+')','link')]]))+archivedItems())}
-function product(i){let p=db.products[i]||{};form('Produto ou serviço',field('Nome','name',p.name)+field(['Validade ou lote','Duração','Cor e tamanho','Depósito','Detalhes'][db.seg],'detail',p.detail,'text','')+num('Preço','price',p.price/100||'',.01)+num('Custo unitário','cost',p.cost/100||0)+num('Saldo em estoque','stock',p.stock||0,0,1)+num('Mínimo para reposição','minimum',p.minimum??5,0,1)+check('Serviço sem baixa de estoque','service',p.service??db.seg===1),f=>{if(cart.some(x=>x[0]===i))return 'Retire o item do pedido antes de ajustar.';if(i!=null)(db.priceLog??=[]).unshift({name:p.name,price:p.price,cost:p.cost,at:new Date().toISOString()});db.products[i??db.products.length]={...p,...f,minimum:+f.minimum,price:cash(f.price),cost:cash(f.cost),stock:+f.stock,service:!!f.service}})}
+function product(i){if(!allowed(3)&&!(db.role===0&&allowed(1)))return;let p=db.products[i]||{};form('Produto ou serviço',field('Nome','name',p.name)+field(['Validade ou lote','Duração','Cor e tamanho','Depósito','Detalhes'][db.seg],'detail',p.detail,'text','')+num('Preço','price',p.price/100||'',.01)+num('Custo unitário','cost',p.cost/100||0)+num('Saldo em estoque','stock',p.stock||0,0,1)+num('Mínimo para reposição','minimum',p.minimum??5,0,1)+check('Serviço sem baixa de estoque','service',p.service??db.seg===1),f=>{f.name=f.name.trim();if(!f.name)return 'Informe o nome.';if(cart.some(x=>x[0]===i))return 'Retire o item do pedido antes de ajustar.';if(i!=null)(db.priceLog??=[]).unshift({name:p.name,price:p.price,cost:p.cost,at:new Date().toISOString()});db.products[i??db.products.length]={...p,...f,minimum:+f.minimum,price:cash(f.price),cost:cash(f.cost),stock:+f.stock,service:!!f.service}})}
 function download(s,name){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff',s],{type:'text/csv;charset=utf-8'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 function listAdd(){let i=page;form('Adicionar em '+names[i],field(i===4?'Pedido e destino':'Nome','name')+(i===11?select('Cargo','r',roles.slice(1,5)):field(i===4?'Prazo':i===13?'Data e horário':'Contato ou observação','detail','',i===4?'date':i===13?'datetime-local':'text')),f=>{if(i===11&&db.lists[11].length+1>=limits[db.plan])return 'Cota de usuários atingida.';db.lists[i].push({name:f.name,detail:i===11?roles[+f.r+1]:f.detail,stage:0})})}
 function listing(){let i=page;return card(names[i],db.lists[i].map((x,j)=>line(esc(x.name)+'<br><small>'+esc(x.detail)+'</small>',(i===4?btn(['Separar','Despachar','Confirmar entrega','Entregue ✓'][x.stage],'db.lists[4]['+j+'].stage=Math.min(3,'+(x.stage+1)+');render()'):'')+btn('Remover','removeRow('+i+','+j+')','bare'))).join('')||'<p class="sub">Comece adicionando um registro.</p>')+(i===11?btn('Permissões do perfil personalizado','permissions()'):'')}
@@ -565,14 +565,14 @@ function stats30(){return stats(0,30,0).profit}
 function ai(){return card('Giro · Análise por regras locais','<p class="sub">Respostas locais baseadas nos dados dos últimos '+days+' dias. Sem modelo conectado.</p><div class="row wrap block">'+['Estou tendo lucro?','O que repor?','Quanto falta para a meta?','Previsão de saldo','Como cadastrar uma despesa?','Por que as vendas mudaram?','Posso contratar?','Qual a maior taxa?'].map((x,i)=>btn(x,'answer('+i+')')).join('')+'</div><div class="row block"><input id="question" placeholder="Sua pergunta" style="flex:1" onkeydown="if(event.key===\'Enter\')answer()">'+btn('Perguntar','answer()','primary')+'</div><p id="reply" class="block">'+tip()+'</p>','idea')}
 function answer(i){let s=stats(),b=stats(days),x=[/lucro|resultado/,/estoque|repor|comprar/,/meta/,/saldo|gastar/,/despesa/,/vend/,/contrat/,/taxa|maquin/];i=i??x.findIndex(r=>r.test($('question').value.toLowerCase()));$('reply').textContent=['Resultado estimado de '+money(s.profit)+' após custos e despesas registradas, antes de ajustes fiscais.',low().map(p=>p.name+' • '+p.stock+' un.').join(', ')||'Nenhum item com cinco unidades ou menos.',money(Math.max(0,db.goal-month()))+' para atingir a meta mensal.',money(project())+' em 30 dias com os lançamentos atuais, sem novas vendas.','Abra Financeiro, escolha Despesa e preencha valor e data.',s.count+' vendas contra '+b.s.length+' no período anterior. Variação bruta de '+money(s.gross-b.gross)+'. Compare o ticket médio em Relatórios.','Abra Planejamento para simular o custo. Resultado estimado em 30 dias passados de '+money(stats30())+'.',db.terminals.length?'Maior taxa cadastrada de '+Math.max(...db.terminals.map(t=>+t.rate))+'%.':'Cadastre uma maquininha para comparar.'][i]||'Escolha uma das perguntas disponíveis.'}
 function setup(planChoice=db.plan){form('Configurar meu negócio','<p>Alterar o segmento preserva os lançamentos.</p>'+select('Qual é a sua atividade?','s',segments,db.seg)+field('Nome da empresa (opcional)','company','','text','maxlength="50"')+select('Porte','size',['Autônomo / MEI','Microempresa','Pequena empresa','Média empresa'],db.size||0)+num('Pessoas da equipe','team',db.team||1,1,1)+num('Unidades','branches',db.branches||1,1,1)+select('Experiência em gestão','level',['Estou começando','Uso planilhas','Já utilizo um sistema'],db.level||0)+select('Como quer ler os indicadores?','tech',['Linguagem simples','Termos técnicos'],+db.technical)+select('Layout','p',plans,planChoice)+btn('Configurar depois','modal.close();go(0)','bare'),f=>{if(+f.s!==db.seg){db.seg=+f.s}if(db.terminals.length>term[f.p])return 'A quantidade de terminais excede o plano.';db.store=f.company.trim()||db.store;db.size=+f.size||0;db.team=+f.team||1;db.branches=+f.branches||1;db.level=+f.level||0;db.technical=!!+f.tech;db.role=0;db.plan=+f.p;page=0;editing=false},'Abrir painel')}
-function config(){form('Preferências',field('Empresa','name',db.store,'text','required maxlength="50"')+select('Tema','theme',['Claro','Escuro','Automático'],db.theme)+select('Cor de destaque','accent',['Verde GiroZelo','Azul'],db.accent)+select('Layout','p',plans,db.plan)+check('Termos técnicos','technical',db.technical)+check('Exigir cliente nas vendas','mandatory',db.mandatory)+'<b>Módulos visíveis</b>'+names.map((x,i)=>i&&i<14&&i!==12?check(x,'m'+i,db.enabled[i]):'').join(''),f=>{if(!f.m1&&(db.shift||cart.length))return 'Finalize o pedido e o turno antes de desativar vendas.';if(db.terminals.length>term[f.p])return 'A quantidade de terminais excede o plano.';Object.assign(db,{theme:+f.theme,accent:+f.accent,store:f.name,plan:+f.p,technical:!!f.technical,mandatory:!!f.mandatory,enabled:names.map((_,i)=>!!f['m'+i])})})}
+function config(){form('Preferências',field('Empresa','name',db.store,'text','required maxlength="50"')+select('Tema','theme',['Claro','Escuro','Automático'],db.theme)+select('Cor de destaque','accent',['Verde GiroZelo','Azul'],db.accent)+select('Layout','p',plans,db.plan)+check('Termos técnicos','technical',db.technical)+check('Exigir cliente nas vendas','mandatory',db.mandatory)+'<b>Módulos visíveis</b>'+names.map((x,i)=>i&&i<14&&i!==12?check(x,'m'+i,db.enabled[i]):'').join(''),f=>{if(db.terminals.length>term[f.p])return 'A quantidade de terminais excede o plano.';Object.assign(db,{theme:+f.theme,accent:+f.accent,store:f.name,plan:+f.p,technical:!!f.technical,mandatory:!!f.mandatory,enabled:names.map((_,i)=>!!f['m'+i])})})}
 function logo(input){let file=input.files[0];if(!file||!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>150000)return notify('Use PNG, JPG ou WebP até 150 KB');let r=new FileReader();r.onload=()=>{db.logo=r.result;render()};r.readAsDataURL(file)}
 function settings(){return '<div class="grid">'+card('Minha empresa',line(esc(db.store),segments[db.seg])+line('Plano',plans[db.plan])+line('Limite por empresa',(capacity/1e6)+' MB')+line('Preço durante o lançamento',money(0))+line('Referência comercial futura',money(prices[db.plan])+' / mês')+line('Preço anual futuro',money(annual[db.plan])+' / ano')+'<div class="stack block">'+btn('Alterar segmento','setup()')+'<label>Marca da empresa<input type="file" accept="image/png,image/jpeg,image/webp" onchange="logo(this)"></label>'+btn('Remover marca','delete db.logo;render()')+'</div>')+card('Simular lojas adicionais','<p class="sub">Cálculo ilustrativo sem cobrança.</p><select class="block" onchange="this.nextElementSibling.textContent=money(prices[db.plan]+this.value*extra[db.plan])">'+[0,1,2,3,4].map(i=>'<option value="'+i+'">'+(i+1)+' loja(s)</option>').join('')+'</select><h2 class="block">'+money(prices[db.plan])+'</h2><small>Por mês · '+money(extra[db.plan])+' por loja adicional</small>')+'</div>'+card('Experiência',line('Forma de uso',btn('Organizar menu','simpleProfile()'))+line('Primeiros passos',btn('Checklist','showChecklist()'))+line('Privacidade e ajuda',btn('Abrir','demoPrivacy()')))}
 function resetAll(){}
 function adminAdd(k){form('Novo registro',field('Descrição','v'),f=>{db[k].push(f.v)})}
 
 
-function view(){if(!page)return home();let p=page,act=({1:period(),2:period()+impBtn(2)+primary('Despesa','account(0)')+primary('Recebimento','account(1)'),7:period()+primary('Terminal','terminal()')+btn('Conferir','reconcile()'),8:period()+btn('Exportar CSV','exportReport()'),9:btn('Editar meta','goal()'),10:period(),12:btn('Preferências','config()','primary')})[p]||(db.lists[p]?impBtn(p)+primary('Adicionar','listAdd()'):'');let body=({1:pdv,2:finance,3:inventory,7:machines,8:report,9:plan,10:ai,12:settings})[p]||listing;return title(names[p],esc(db.store)+' · '+segments[db.seg],act)+'<div class="stack">'+body()+'</div>'}
+function view(){if(!page)return home();let p=page,act=({1:period(),2:period()+impBtn(2)+primary('Despesa','account(0)')+primary('Recebimento','account(1)'),7:period()+primary('Terminal','terminal()')+btn('Conferir','reconcile()'),8:period()+btn('Exportar CSV','exportReport()'),9:btn('Editar meta','goal()'),10:period(),12:btn('Preferências','config()','primary')})[p]||(db.lists[p]?impBtn(p)+primary('Adicionar','listAdd()'):'');let body=({1:salesView,2:finance,3:inventory,7:machines,8:report,9:plan,10:ai,12:settings})[p]||listing;return title(names[p],esc(db.store)+' · '+segments[db.seg],act)+'<div class="stack">'+body()+'</div>'}
 
 
 function impBtn(moduleId){
@@ -605,9 +605,9 @@ function simpleProfile(){
  const modes=['Essencial','Comercial','Avançada'];
  form('Organizar meu menu',select('Forma de uso','mode',modes,db.usage??1)+
  '<small>Essencial prioriza vendas e finanças. Comercial inclui catálogo e clientes. Avançada mostra todos os módulos do plano. Ajuste depois em Preferências.</small>'+
- check('Exibir caixa detalhado','counter',db.counter!==false)+check('Lembrar contas próximas e vencidas','bills',db.bills!==false)+check('Avisar sobre estoque baixo','stock',db.stockAlert!==false),f=>{
- if((db.shift||cart.length)&&!f.counter)return 'Finalize o turno e o pedido antes de esconder o caixa.';
- db.usage=+f.mode;db.counter=!!f.counter;db.bills=!!f.bills;db.stockAlert=!!f.stock;
+ check('Lembrar contas próximas e vencidas','bills',db.bills!==false)+check('Avisar sobre estoque baixo','stock',db.stockAlert!==false),f=>{
+
+ db.usage=+f.mode;db.bills=!!f.bills;db.stockAlert=!!f.stock;
  db.enabled=names.map((_,i)=>db.usage===2||[0,1,2,8,9,12].includes(i)||db.usage===1&&[3,5,6,7,11].includes(i))
  })
 }
@@ -1111,15 +1111,27 @@ function posHistory() {
   return salesTable(rows.slice(posHistoryPage*size,(posHistoryPage+1)*size),true)+posPager(posHistoryPage,rows.length,size,'posHistoryBrowse');
 }
 function posHistoryBrowse(n) { posHistoryPage=n; $('posHistory').innerHTML=posHistory(); }
-function pdv() {
-  const search='<input class="pos-search block" type="search" aria-label="Buscar produto ou serviço" placeholder="Buscar produto ou serviço" oninput="posBrowse(0,this.value)" value="'+esc(posQuery)+'">';
-  const history=(db.shifts||[]).map(x=>[esc(x.start),esc(x.end),money(x.gross),money(x.expected),money(x.counted),money(x.difference)]);
-  return '<div class="row wrap">'+primary('Venda avulsa','quickSale()')+btn('Resumo do dia','dailySummary()')+'<small>Hoje ou em outra data, sem abrir caixa.</small></div>'+(db.counter===false?'':shiftPanel() + '<div class="cols pos-layout">' +
-    card('Catálogo',search+'<div id="posCatalog">'+posCatalog()+'</div>','pos-catalog')+
-    card('Pedido atual',posCart(),'pos-cart')+'</div>'+
-    (db.orders.length ? card('Orçamentos',db.orders.map((o,i)=>line(esc(o.name),btn('Carregar pedido','loadOrder('+i+')'))).join('')) : '')+
-    (history.length ? card('Turnos encerrados',table(['Abertura','Fechamento','Vendas','Esperado','Contado','Diferença'],history)) : ''))+
-    card('Histórico do período','<div id="posHistory">'+posHistory()+'</div>');
+function salesView(){
+ const manage=allowed(3)||db.role===0
+ return '<div class="row wrap">'+primary('Registrar venda','quickSale()')+(manage?btn('Cadastrar produto','product()'):'')+btn('Resumo do dia','dailySummary()')+'</div>'+
+ (manage?'<div class="row wrap"><small>'+db.products.filter(p=>!p.inactive).length+' produtos e serviços ativos</small>'+(allowed(3)?btn('Ver produtos','go(3)','link'):'')+'</div>':'')+
+ card('Histórico do período','<div id="posHistory">'+posHistory()+'</div>')
+}
+function saleProductFields(d){
+ const index=d.items?.[0]?.[0],p=db.products[index]
+ if(!p&&!db.products.some(x=>!x.inactive))return ''
+ return '<label>Produto ou serviço (opcional)<select name="productId" onchange="saleProductPrice(this.form,true)"><option value="">Venda sem produto</option>'+
+ db.products.map((item,i)=>item.inactive&&i!==index?'':'<option value="'+i+'" '+(index===i?'selected':'')+'>'+esc(item.name)+' · '+money(item.price)+'</option>').join('')+'</select></label>'+
+ '<div id="saleUnits" '+(p?'':'hidden')+'>'+field('Quantidade de itens','units',d.items?.[0]?.[1]||1,'number','min="1" max="1000000" step="1" oninput="saleProductPrice(this.form,false)"')+
+ '<div id="saleStock" '+(p&&!p.service&&allowed(3)?'':'hidden')+'>'+check('Baixar do estoque','reduce',d.stockApplied??false)+'</div></div>'
+}
+function saleProductPrice(el,change){
+ const c=el.elements,p=db.products[c.productId.value],q=+c.units.value
+ $('saleUnits').hidden=!p;$('saleStock').hidden=!p||p.service||!allowed(3)
+ if(change){c.reduce.checked=!!(p&&!p.service&&allowed(3)&&p.stock>=q);c.label.value=p?.name||''}
+ c.value.value=p?(p.price*q/100).toFixed(2).replace('.',','):''
+ c.cost.value=p?((p.cost||0)*q/100).toFixed(2).replace('.',','):''
+ manualPreview(el)
 }
 
 function posSplit(f, value) {
@@ -1196,7 +1208,7 @@ function salesTable(rows,act=false) {
       actions.push(btn('Recibo','receipt('+i+')','link')+
         (x.cancel?'':closed?tag('Turno fechado'):(x.quick&&db.role===0?btn('Corrigir','saleEditor('+i+')','link'):'')+btn('Estornar','refund('+i+')','link')));
     }
-    return [esc(x.name)+(x.daily?' · Diário':x.quick?' · Avulsa':'')+(x.cancel?' · Estornada':''),date(x.day),tag(esc(saleLabel(x)),saleDue(x)?'warn':''),money(x.value),...actions];
+    return [esc(x.name)+(x.daily?' · Diário':x.quick&&x.items?.length?' · '+x.items[0][1]+' un.':x.quick?' · Avulsa':'')+(x.cancel?' · Estornada':''),date(x.day),tag(esc(saleLabel(x)),saleDue(x)?'warn':''),money(x.value),...actions];
   }));
 }
 function refund(i) {
@@ -1221,7 +1233,7 @@ function refund(i) {
 function receipt(i) {
   const x=db.sales[i];
   if (!x) return;
-  const items=x.lines?x.lines.map(l=>line(l.qty+' × '+esc(l.name),money(l.qty*l.price))).join(''):line(esc(x.name),money(x.value));
+  const items=x.lines?x.lines.map(l=>line(l.qty+' × '+esc(l.name),money(l.qty*l.price))).join(''):line((x.quick&&x.items?.length?x.items[0][1]+' × ':'')+esc(x.name),money(x.value));
   const parts=[...pay,'Não informado'].map((p,j)=>salePart(x,j)?line(p,money(salePart(x,j))):'').join('');
   show('Recibo','<div class="receipt"><h2>'+esc(db.store)+'</h2><small>'+esc(x.quick?x.day.split('-').reverse().join('/')+' · Lançada em '+new Date(x.recordedAt).toLocaleString('pt-BR'):x.time||x.day)+' · '+esc(x.seller)+' · '+esc(x.id)+'</small>'+
     (x.cancel?'<h2>Venda estornada</h2>':'')+items+line('Total',money(x.value))+parts+
@@ -1233,7 +1245,7 @@ function receipt(i) {
     (x.corrects?line('Correção de',esc(x.corrects)):'')+
     (x.updatedAt?line('Última alteração',esc(new Date(x.updatedAt).toLocaleString('pt-BR'))+' · '+esc(x.canceledBy||x.seller)):'')+
     line('Cliente',esc(x.client||'Balcão'))+(!x.cancel && saleDue(x)?line('Vencimento',esc(x.due)):'')+
-    '<small>Sem valor fiscal · Uso individual</small></div><div class="row wrap block">'+btn('Imprimir','window.print()')+btn('Voltar ao caixa','modal.close()','primary')+'</div>');
+    '<small>Sem valor fiscal · Uso individual</small></div><div class="row wrap block">'+btn('Imprimir','window.print()')+btn('Voltar às vendas','modal.close()','primary')+'</div>');
 }
 
 // Um lançamento manual não gera movimento de estoque e nunca reabre um turno.
@@ -1258,7 +1270,7 @@ function manualSale(daily,old){
  const extra=allowed(2)?entry('Taxas pagas à parte','fee',d.fee)+(daily?entry('Despesas pagas no dia','expense',d.expense):''):'';
  const amount=field('Quantidade de vendas','count',d.count??(daily?'':1),'number','min="1" max="1000000" step="1"');
  const dateField=field('Data da venda','day',d.day||today(),'date','required max="'+today()+'" min="1900-01-01" oninput="manualPreview(this.form)"');
- form(old?'Corrigir lançamento':daily?'Resumo do dia':'Registrar venda',dateField+fields+
+ form(old?'Corrigir lançamento':daily?'Resumo do dia':'Registrar venda',dateField+(daily?'':saleProductFields(d))+fields+
   '<small id="manualPreview" aria-live="polite"></small>'+
   (daily?entry('Ainda a receber (incluído no total)','pending',d.daily&&saleDue(d)):'')+
   '<details><summary>Mais informações opcionais</summary>'+amount+
@@ -1269,7 +1281,7 @@ function manualSale(daily,old){
   field('Recebimento à vista','receivedDay',d.receivedDay,'date','max="'+today()+'"')+
   field('Vencimento da parte a receber','due',d.due,'date','')+'</details>'+
   (daily&&!old&&db.role===0?select('Como incluir no dia?','mode',['Somar apenas vendas novas','Total que inclui vendas já lançadas'])+'<small>No total consolidado, informe apenas o valor final e a quantidade total. Use Corrigir no histórico para substituir uma venda.</small>':'')+
-  '<small>Sem alterar estoque ou gaveta. Taxas e despesas devem ser novas.</small>',
+  '<small>Taxas e despesas devem ser novas.</small>',
   f=>recordQuick(f,id,daily,old),old?'Confirmar correção':daily?'Salvar resumo':'Salvar venda');
  if(modal.querySelector('form')?.elements)manualPreview(modal.querySelector('form'));
 }
@@ -1297,6 +1309,8 @@ function recordQuick(f,id,daily=false,old=null){
   value=pix+cash+debit+credit+pending;
  }
  if(!value||pending>value)return 'Informe um valor positivo que inclua a parte a receber.';
+ const index=!daily&&f.productId!==''&&f.productId!=null?Number(f.productId):-1,p=db.products[index],qty=Number(f.units||1)
+ if(index!==-1&&(!Number.isInteger(index)||!p||(p.inactive&&old?.items?.[0]?.[0]!==index)||!Number.isInteger(qty)||qty<1||qty>1000000))return 'Confira o produto e a quantidade.'
  const rows=sales().filter(x=>x.day===day&&x!==old),already=sum(rows,x=>x.value);
  const consolidate=daily&&f.mode==='1';
  if(consolidate){
@@ -1308,10 +1322,18 @@ function recordQuick(f,id,daily=false,old=null){
  if((already||old)&&!confirm((old?'Substituir o lançamento de '+money(old.value)+' por ':('Já há '+money(already)+' nesta data. Somar '))+money(value)+'?'))return 'Confira as vendas antes de salvar.';
  const parts=daily?[pix,debit+credit,cash,pending,detailed?0:value-pending]:[0,1,2,3,4].map(i=>method===i?value:0);
  const stamp=new Date().toISOString(), label=String(f.label||'').trim().slice(0,100);
- return saveManual({id,day,recordedAt:stamp,updatedAt:stamp,name:daily?'Resumo do dia':label||'Venda avulsa',value,method:daily?parts.findIndex(x=>x>0):method,parts,cost,count,costMissing:!String(f.cost??'').trim(),seller:'Proprietário',items:[],stockApplied:false,quick:true,daily,detailed,receivedDay:parts[3]===value?'':receivedDay,due:parts[3]?due:'',category:String(f.category||'').trim().slice(0,75),client:String(f.client||'').trim().slice(0,75),notes:daily?label:'',fee,expense,debit,credit,discount,corrects:old?.id},old);
+ return saveManual({id,day,recordedAt:stamp,updatedAt:stamp,name:daily?'Resumo do dia':label||p?.name||'Venda avulsa',value,method:daily?parts.findIndex(x=>x>0):method,parts,cost,count,costMissing:!String(f.cost??'').trim(),seller:'Proprietário',items:p?[[index,qty]]:[],stockApplied:!!(p&&!p.service&&f.reduce&&allowed(3)),quick:true,daily,detailed,receivedDay:parts[3]===value?'':receivedDay,due:parts[3]?due:'',category:String(f.category||'').trim().slice(0,75),client:String(f.client||'').trim().slice(0,75),notes:daily?label:'',fee,expense,debit,credit,discount,corrects:old?.id},old);
 }
 function saveManual(entry,old){
  const stamp=new Date().toISOString(),next={...db,accounts:db.accounts.slice(),sales:db.sales.slice()};
+ if(old?.stockApplied||entry?.stockApplied){
+  next.products=db.products.slice()
+  for(const [sale,sign] of [[old,1],[entry,-1]])if(sale?.stockApplied)for(const [i,q] of sale.items){
+   const p=next.products[i],stock=p?.stock+sign*q
+   if(!Number.isSafeInteger(stock)||stock<0)return 'Estoque insuficiente. Confira a quantidade ou desmarque a baixa.'
+   next.products[i]={...p,stock}
+  }
+ }
  if(old){
   next.sales[db.sales.indexOf(old)]={...old,cancel:true,canceledBy:roles[db.role],updatedAt:stamp,replacedBy:entry?.id};
   next.fees=db.fees.filter(x=>x.id!==old.id);
