@@ -68,3 +68,9 @@ jobs:
           name: GiroZelo-Demo
           path: docs/
           retention-days: 7
+      - run: CHROME_PATH="$(command -v google-chrome)" node scripts/drive-browser.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GiroZelo-Drive
+          path: drive/dist/
+          retention-days: 7

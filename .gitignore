@@ -13,3 +13,4 @@ dados/
 
 !.env.example
 portal/dist/
+drive/dist/
