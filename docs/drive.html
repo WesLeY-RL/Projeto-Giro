@@ -432,8 +432,8 @@ function stats(end=0,n=days,offset=endOffset){
  for(const x of activeAccounts()){
   if(x.kind==='transfer')continue;
   let fee=x.kind==='interest'?x.value:x.fee||0
-  if(inside(x.day))interest+=fee
-  for(const p of payments(x)){
+  if(inside(x.kind==='interest'?x.competence||x.day:x.day))interest+=fee
+  for(const p of (fee&&payments(x).length>1?[...payments(x)].sort((a,b)=>a.day.localeCompare(b.day)):payments(x))){
    const j=Math.min(fee,p.value);fee-=j
    if(!inside(p.day))continue
    if(x.income)inc+=p.value
@@ -507,7 +507,7 @@ function payAccount(i){
 }
 function cancelAccount(i){
  const x=db.accounts[i];if(!allowed(2)||!x||x.cancel||x.stockPurchase||x.linkedSale||applied(x))return;
- if(confirm('Cancelar somente este lançamento em aberto?')){x.cancel=true;x.canceledAt=new Date().toISOString();Gasto.refresh()}
+ if(confirm(x.totalParts?'Cancelar esta parcela e reduzir o valor do contrato? Para antecipar ou quitar, volte e use as opções do contrato.':'Cancelar somente este lançamento em aberto?')){x.cancel=true;x.canceledAt=new Date().toISOString();Gasto.refresh()}
 }
 function finance(){Gasto.reset();return '<div id="gzFinance">'+financeBody()+'</div>'}
 function financeBody(){

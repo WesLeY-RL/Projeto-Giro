@@ -82,6 +82,7 @@ const Gasto=(()=>{
  function open(copy){
   if(!allowed(2))return
   const prev=db.accounts[copy],recent=[],suppliers=[],cats=[]
+  const source=prev?.totalParts?related(prev).find(r=>r.contract&&r.totalParts===prev.totalParts)?.contract:null
   for(let i=0;i<db.accounts.length&&recent.length<8;i++){
    const x=db.accounts[i];if(x.cancel||x.income)continue
    if(x.vendor)suppliers.push(x.vendor)
@@ -90,21 +91,21 @@ const Gasto=(()=>{
   for(const x of activeAccounts())if(!x.income&&x.category)cats.push(x.category)
   const use=recent.length?'<select aria-label="Reaproveitar despesa" onchange="if(this.value)Gasto.open(+this.value)"><option value="">Usar uma despesa anterior…</option>'+recent.map(x=>'<option value="'+x.index+'">'+esc(x.name)+'</option>').join('')+'</select>':''
   const heading=(n,text)=>'<h3><span>'+n+'</span> '+text+'</h3>'
-  const type=prev?.mode||0
+  const type=prev?.mode??(prev?.cycle?1:0)
   const {el,data}=dialog('Nova despesa',
    heading(1,'O que você está pagando?')+use+
    field('Descrição','name',prev?.name||'','text','required maxlength="100" placeholder="Ex. Aluguel, energia ou material" list="gzNames"')+'<datalist id="gzNames">'+list([...categories,...extra])+'</datalist>'+
    '<div class="exPair">'+select('Como vai pagar?','mode',types,type)+select('Tipo de gasto','kind',labels,Math.max(0,kinds.indexOf(prev?.kind)))+'</div>'+
    field('Categoria','category',prev?.category||'','text','list="gzCats" maxlength="60" placeholder="Escolha ou escreva uma nova"')+'<datalist id="gzCats">'+list([...cats,...categories,...extra])+'</datalist>'+
-   heading(2,'Quanto custa?')+cashField('Valor total','value',prev&&!prev.part&&!prev.totalParts?real(prev.value):'',true)+
+   heading(2,'Quanto custa?')+cashField('Valor total','value',source?real(source.total):prev&&!prev.totalParts?real(prev.value):'',true)+
    '<div id="gzMixed">'+cashField('Parte fixa','fixed',prev?.fixed?real(prev.fixed):'',true)+'</div>'+
-   '<div id="gzLoan" class="stack">'+cashField('Entrada','down')+'<div id="gzDown">'+dateField('Data da entrada','downDay',today())+check('Entrada já paga','downPaid',true)+'</div>'+
-   '<b id="financed"></b>'+cashField('Parcela contratada, com juros (opcional)','each')+
-   '<details><summary>Juros e encargos</summary>'+cashField('Juros totais','interest')+cashField('Outros encargos totais','charges')+'<small>Sem valor de parcela, somamos os custos ao principal. Se informar a parcela, use o valor final combinado.</small></details></div>'+
+   '<div id="gzLoan" class="stack">'+cashField('Entrada','down',source?real(source.down):'')+'<div id="gzDown">'+dateField('Data da entrada','downDay',today())+check('Entrada já paga','downPaid',true)+'</div>'+
+   '<b id="financed"></b>'+cashField('Parcela contratada, com juros (opcional)','each',source&&source.agreed%prev.totalParts===0?real(source.agreed/prev.totalParts):'')+
+   '<details><summary>Juros e encargos</summary>'+cashField('Juros totais','interest',source?real(source.interest):'')+cashField('Outros encargos totais','charges',source?real(source.charges):'')+'<small>Sem valor de parcela, somamos os custos ao principal. Se informar a parcela, use o valor final combinado.</small></details></div>'+
    '<div id="gzRepeat">'+select('Valor por ocorrência','estimate',['Fixo','Variável · ajustar ao receber a conta'],prev?.estimate?1:0)+'</div>'+
    heading(3,'Como e quando será pago?')+
    dateField('Vencimento','day',today())+
-   '<div id="gzMulti" class="stack"><div class="exPair">'+num('Quantidade','count',12,1,1)+frequency(prev?.cycle||3,prev?.interval)+'</div>'+
+   '<div id="gzMulti" class="stack"><div class="exPair">'+num('Quantidade','count',prev?.totalParts||12,1,1)+frequency(prev?.cycle||3,prev?.interval)+'</div>'+
    num('Quantas já foram pagas no vencimento?','paid',0,0,1)+'<small>Para pagamentos em datas diferentes, registre cada um no cronograma.</small></div>'+
    '<div id="gzStatus">'+select('Situação','state',['Pendente','Já paga','Parcialmente paga','Programada'],1)+'</div><div id="gzPartial">'+cashField('Já pago','partial','',true)+'</div><div id="gzPaid">'+dateField('Data do pagamento','paidDay',today(),true)+'</div>'+
    '<div id="gzAcq">'+dateField('Data da compra ou contrato','competence',today())+'<small>Gastos operacionais entram no resultado na compra. Investimentos e principal da dívida afetam só o caixa. Juros seguem os vencimentos.</small></div>'+
@@ -116,7 +117,7 @@ const Gasto=(()=>{
     assert(!rows.some(x=>keys.has(JSON.stringify([x.day,x.name,x.value,x.vendor]))),'Já existe um lançamento igual. Confira data, descrição e fornecedor.')
     financeFilter=0;cursor=0;search='';commit(rows.concat(db.accounts),rows.length===1?'Despesa registrada':rows.length+' lançamentos registrados')
    })
-  const c=el.elements;let auto=!prev,autoCat=!prev,payDate=true
+  const c=el.elements;let auto=!prev,autoCat=!prev,payDate=true,previewTimer
   function update(e){
    const m=+c.mode.value,loan=m>=2,target=e?.target
    if(target===c.category)autoCat=false
@@ -145,13 +146,17 @@ const Gasto=(()=>{
    toggle(el,'[data-custom]',!!m&&+c.cycle.value===6)
    $('financed').textContent='Valor financiado · '+money(Math.max(0,posCents(c.value.value)-posCents(c.down.value))||0)
    const out=$('gzPreview');out.textContent=''
+   clearTimeout(previewTimer)
    if(!m||!c.value.value)return
+   previewTimer=setTimeout(()=>{
+   if(!el.isConnected)return
    try{
     const {rows,info}=build(data())
     out.innerHTML=line('Total',money(sum(rows,x=>x.value)))+line('Falta pagar',money(sum(rows,remaining)))+(info?line('Juros e encargos',money(info.agreed-info.base)):'')+
      '<details><summary>Conferir '+rows.length+' vencimentos</summary><div class="exDates"></div></details>'
     out.querySelector('details').ontoggle=e=>{if(e.target.open)e.target.lastElementChild.innerHTML=rows.map(x=>line(date(x.day),money(x.value)+(x.done?' · Pago':''))).join('')}
    }catch(err){out.textContent=err.message}
+   },180)
   }
   el.oninput=update;update()
  }
@@ -171,7 +176,7 @@ const Gasto=(()=>{
    'Salvar alterações',f=>{
     assert(db.accounts[i]===x&&f.name.trim(),'Reabra o lançamento e confira a descrição.')
     const value=amount(f.value),fee=amount(f.fee,true),scope=+f.scope||0
-    assert(fee<value,'Os juros precisam ser menores que a parcela.')
+    assert(fee<=value,'Os juros não podem superar a parcela.')
     const shift=(d,a,b)=>a===b?d:day(dueDate(d,1,Math.round((Date.parse(day(b))-Date.parse(a))/86400000),1))
     let changed=0
     const rows=db.accounts.map(y=>{
@@ -198,7 +203,7 @@ const Gasto=(()=>{
    '<div class="row wrap">'+(!x.done?btn(x.day>today()?'Antecipar':'Pagar','payAccount('+i+')','primary'):'')+
    (!x.stockPurchase&&!x.linkedSale&&!applied(x)?action('Editar','edit')+btn('Cancelar conta','cancelAccount('+i+')','link'):'')+
    (!x.stockPurchase&&!x.linkedSale?action('Repetir despesa','open'):'')+'</div>'+
-   (loan?'<h3>Contrato em aberto</h3>'+line('Principal restante',money(base))+line('Juros e encargos a vencer ou em atraso',money(fees))+line('Total a pagar',money(base+fees))+
+   (loan?'<h3>Saldo do contrato</h3>'+line('Principal restante',money(base))+line('Juros e encargos a vencer ou em atraso',money(fees))+line('Total a pagar',money(base+fees))+
     (base?'<div class="row wrap">'+['Amortizar','Renegociar','Quitar'].map((n,k)=>btn(n,'Gasto.adjust('+i+','+k+')')).join('')+'</div>':''):'')+
    (all.length>1?'<details><summary>Cronograma · '+all.length+' contas</summary><div class="exDates">'+all.map(y=>line(date(y.day)+(y.done?' · Paga':''),money(y.value))).join('')+'</div></details>':'')+
    (x.changes||[]).map(c=>line(esc(c.reason)+' · antes',date(c.old.day)+' · '+money(c.old.value))).join('')+'</div>')

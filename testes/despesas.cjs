@@ -54,6 +54,20 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   return result
  })
  assert.deepEqual(checks,[['2028-01-31','2028-02-29','2028-03-31'],[3334,3333,3333],-10000,0,15,'2028-02-04'])
+ const ledger=await run(()=>{
+  const old={name:'Aluguel',value:5000,day:today(),done:true,income:false}
+  db.accounts=[old,{...old,name:'Estoque',stockPurchase:'item',value:700},{...old,name:'Transferência',kind:'transfer',value:9000},{...old,kind:'capital',income:true,value:3000},{...old,kind:'variable',day:today(5),value:1000,paidDay:today()},{...old,kind:'investment',value:2200}]
+  const s=stats(),result=[s.fixed,s.expense,s.profit,s.inc,s.invested,available()]
+  for(const [cycle,expected] of [[0,'2028-02-01'],[1,'2028-02-07'],[2,'2028-02-29'],[5,'2029-01-31']]){
+   const rows=Gasto.build({name:'Internet',kind:1,value:30,mode:1,count:2,cycle,day:'2028-01-31'}).rows
+   if(rows[1].day!==expected)throw Error('Frequência inválida')
+  }
+  const rows=Gasto.build({name:'Máquina',kind:3,value:1000,mode:3,count:2,cycle:2,day:today(),down:100,downDay:today(),downPaid:'on',interest:80,charges:20}).rows
+  db.accounts=rows;recordPayment(rows[1],15000,today())
+  const z=stats();result.push(z.profit,z.interest,z.expense,z.invested,z.paidInterest,project()===available()+sum(debt().filter(x=>x.day<=today(30)),x=>-x.value))
+  return result
+ })
+ assert.deepEqual(ledger,[5000,8900,-5000,3000,2200,-5900,-5000,5000,25000,20000,5000,true])
  assert.deepEqual(errors,[]);console.log('OK',width);await page.close()
  }
  }finally{await browser.close()}
